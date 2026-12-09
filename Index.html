@@ -1,1 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Registration</title>
 
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f8fc;
+            color: #18324b;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-bottom: 1px solid #e2eaf2;
+        }
+
+        .logo {
+            color: #1769aa;
+            font-size: 23px;
+            font-weight: bold;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 55px 20px;
+            background: #e5f2ff;
+        }
+
+        .hero h1 {
+            font-size: 30px;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            line-height: 1.7;
+            margin-bottom: 22px;
+        }
+
+        button {
+            padding: 13px 22px;
+            border: none;
+            border-radius: 7px;
+            background: #1769aa;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .form-container {
+            max-width: 750px;
+            margin: 35px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        }
+
+        .form-container h2 {
+            color: #1769aa;
+            margin-bottom: 20px;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-section h3 {
+            background: #e5f2ff;
+            padding: 13px;
+            margin-bottom: 20px;
+            border-left: 4px solid #1769aa;
+        }
+
+        .form-group {
+            margin-bottom: 17px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd9e5;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 85px;
+        }
+
+        .submit-button {
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            background: white;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 600px) {
+            .form-container {
+                margin: 20px 12px;
+                padding: 18px;
+            }
+
+            .hero h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">SCHOOL REGISTRATION</div>
+</header>
+
+<section class="hero">
+    <h1>Welcome to School Registration</h1>
+
+    <p>
+        A modern platform for student registration,
+        school administration and academic management.
+    </p>
+
+    <a href="#registration">
+        <button>Student Registration</button>
+    </a>
+</section>
+
+<section class="form-container" id="registration">
+
+    <h2>Student Registration Form</h2>
+
+    <form id="registrationForm">
+
+        <div class="form-section">
+
+            <h3>SECTION A: STUDENT INFORMATION</h3>
+
+            <div class="form-group">
+                <label>Student's Full Name</label>
+                <input type="text" name="studentName"
+                    placeholder="Enter student's full name" required>
+            </div>
+
+            <div class="form-group">
+                <label>Age</label>
+                <input type="number" name="age"
+                    min="1" max="100" required>
+            </div>
+
+            <div class="form-group">
+                <label>Gender</label>
+                <select name="gender" required>
+                    <option value="">Select Gender</option>
+                    <option>Male</option>
+                    <option>Female</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Former School</label>
+                <input type="text" name="formerSchool"
+                    placeholder="Enter former school">
+            </div>
+
+            <div class="form-group">
+                <label>Class Applying For</label>
+                <select name="classApplying" required>
+                    <option value="">Select Class</option>
+                    <option>Nursery 1</option>
+                    <option>Nursery 2</option>
+                    <option>Primary 1</option>
+                    <option>Primary 2</option>
+                    <option>Primary 3</option>
+                    <option>Primary 4</option>
+                    <option>Primary 5</option>
+                    <option>Primary 6</option>
+                    <option>JSS 1</option>
+                    <option>JSS 2</option>
+                    <option>JSS 3</option>
+                    <option>SS 1</option>
+                    <option>SS 2</option>
+                    <option>SS 3</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Student Photograph</label>
+                <input type="file" name="studentPhoto"
+                    accept="image/*">
+            </div>
+
+        </div>
+
+        <div class="form-section">
+
+            <h3>SECTION B: PARENT/GUARDIAN INFORMATION</h3>
+
+            <div class="form-group">
+                <label>Parent/Guardian Full Name</label>
+                <input type="text" name="guardianName"
+                    placeholder="Enter full name" required>
+            </div>
+
+            <div class="form-group">
+                <label>Relationship to Student</label>
+                <select name="relationship" required>
+                    <option value="">Select Relationship</option>
+                    <option>Father</option>
+                    <option>Mother</option>
+                    <option>Guardian</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" name="guardianPhone"
+                    placeholder="Enter phone number" required>
+            </div>
+
+            <div class="form-group">
+                <label>Alternative Phone Number</label>
+                <input type="tel" name="alternativePhone"
+                    placeholder="Enter alternative number">
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="guardianEmail"
+                    placeholder="Enter email address">
+            </div>
+
+            <div class="form-group">
+                <label>Residential Address</label>
+                <textarea name="address"
+                    placeholder="Enter residential address"
+                    required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Occupation</label>
+                <input type="text" name="occupation"
+                    placeholder="Enter occupation">
+            </div>
+
+        </div>
+
+        <button type="submit" class="submit-button">
+            Submit Registration
+        </button>
+
+        <p id="formMessage" style="margin-top:15px;"></p>
+
+    </form>
+
+</section>
+
+<footer>
+    <p>School Registration © 2026</p>
+</footer>
+
+<script>
+    document.getElementById("registrationForm")
+    .addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        document.getElementById("formMessage").textContent =
+            "Your form is ready. Registration will be activated when the backend is connected.";
+    });
+</script>
+
+</body>
+  </html>
