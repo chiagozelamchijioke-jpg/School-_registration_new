@@ -1,1 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Registration</title>
 
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f8fc;
+    color: #18324b;
+}
+
+header {
+    background: white;
+    padding: 18px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #e2eaf2;
+}
+
+.logo {
+    color: #1769aa;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+nav button {
+    background: transparent;
+    color: #1769aa;
+    padding: 10px;
+}
+
+button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 6px;
+    background: #1769aa;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #10548c;
+}
+
+.hero {
+    text-align: center;
+    padding: 75px 20px;
+    background: #e5f2ff;
+}
+
+.hero h1 {
+    font-size: 34px;
+    margin-bottom: 15px;
+}
+
+.hero p {
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
+
+.container {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+}
+
+h2 {
+    color: #1769aa;
+    margin-bottom: 20px;
+}
+
+h3 {
+    background: #e5f2ff;
+    padding: 13px;
+    margin-bottom: 20px;
+    border-left: 4px solid #1769aa;
+}
+
+.form-section {
+    margin-bottom: 30px;
+}
+
+.form-group {
+    margin-bottom: 17px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccd9e5;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+textarea {
+    min-height: 85px;
+}
+
+.full-button {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: #e5f2ff;
+    padding: 22px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.card h3 {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin-bottom: 10px;
+}
+
+.card p {
+    font-size: 25px;
+    font-weight: bold;
+    color: #1769aa;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td {
+    padding: 12px;
+    border: 1px solid #e2eaf2;
+    text-align: left;
+}
+
+th {
+    background: #e5f2ff;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+.message {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 6px;
+    background: #e5f2ff;
+}
+
+footer {
+    background: white;
+    text-align: center;
+    padding: 25px;
+    margin-top: 35px;
+}
+
+@media(max-width:600px) {
+    header {
+        gap: 15px;
+    }
+
+    .hero h1 {
+        font-size: 26px;
+    }
+
+    .container {
+        margin: 15px;
+        padding: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">SCHOOL REGISTRATION</div>
+
+    <nav>
+        <button onclick="showPage('home')">Home</button>
+        <button onclick="showPage('registration')">Registration</button>
+        <button onclick="showPage('status')">Check Status</button>
+        <button onclick="showPage('login')">Admin Login</button>
+    </nav>
+</header>
+
+<!-- HOME PAGE -->
+
+<section id="home" class="page active">
+
+    <div class="hero">
+        <h1>Welcome to School Registration</h1>
+
+        <p>
+            A modern platform for student registration,
+            school administration and academic management.
+        </p>
+
+        <button onclick="showPage('registration')">
+            Student Registration
+        </button>
+
+        <button onclick="showPage('status')">
+            Check Status
+        </button>
+
+        <button onclick="showPage('login')">
+            Admin Login
+        </button>
+    </div>
+
+    <div class="container">
+        <h2>Our School Management System</h2>
+
+        <p>
+            Manage students, teachers, attendance,
+            examinations and school records in one place.
+        </p>
+    </div>
+
+</section>
+
+
+<!-- STUDENT REGISTRATION -->
+
+<section id="registration" class="page">
+
+<div class="container">
+
+<h2>Student Registration Form</h2>
+
+<form id="registrationForm">
+
+<div class="form-section">
+
+<h3>SECTION A: STUDENT INFORMATION</h3>
+
+<div class="form-group">
+<label>Student's Full Name</label>
+<input type="text" name="studentName" required>
+</div>
+
+<div class="form-group">
+<label>Age</label>
+<input type="number" name="age" min="1" max="100" required>
+</div>
+
+<div class="form-group">
+<label>Gender</label>
+<select name="gender" required>
+<option value="">Select Gender</option>
+<option>Male</option>
+<option>Female</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Date of Birth</label>
+<input type="date" name="dateOfBirth">
+</div>
+
+<div class="form-group">
+<label>Former School</label>
+<input type="text" name="formerSchool">
+</div>
+
+<div class="form-group">
+<label>Class Applying For</label>
+<select name="classApplying" required>
+<option value="">Select Class</option>
+<option>Nursery 1</option>
+<option>Nursery 2</option>
+<option>Primary 1</option>
+<option>Primary 2</option>
+<option>Primary 3</option>
+<option>Primary 4</option>
+<option>Primary 5</option>
+<option>Primary 6</option>
+<option>JSS 1</option>
+<option>JSS 2</option>
+<option>JSS 3</option>
+<option>SS 1</option>
+<option>SS 2</option>
+<option>SS 3</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Student Photograph</label>
+<input type="file" name="studentPhoto" accept="image/*">
+</div>
+
+</div>
+
+
+<!-- PARENT INFORMATION -->
+
+<div class="form-section">
+
+<h3>SECTION B: PARENT INFORMATION</h3>
+
+<div class="form-group">
+<label>Father's Full Name</label>
+<input type="text" name="fatherName">
+</div>
+
+<div class="form-group">
+<label>Father's Phone Number</label>
+<input type="tel" name="fatherPhone">
+</div>
+
+<div class="form-group">
+<label>Mother's Full Name</label>
+<input type="text" name="motherName">
+</div>
+
+<div class="form-group">
+<label>Mother's Phone Number</label>
+<input type="tel" name="motherPhone">
+</div>
+
+</div>
+
+
+<!-- GUARDIAN INFORMATION -->
+
+<div class="form-section">
+
+<h3>SECTION C: GUARDIAN INFORMATION</h3>
+
+<div class="form-group">
+<label>Guardian's Full Name</label>
+<input type="text" name="guardianName">
+</div>
+
+<div class="form-group">
+<label>Relationship to Student</label>
+<select name="relationship">
+<option value="">Select Relationship</option>
+<option>Father</option>
+<option>Mother</option>
+<option>Uncle</option>
+<option>Aunt</option>
+<option>Other Guardian</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Guardian's Phone Number</label>
+<input type="tel" name="guardianPhone">
+</div>
+
+<div class="form-group">
+<label>Alternative Phone Number</label>
+<input type="tel" name="alternativePhone">
+</div>
+
+<div class="form-group">
+<label>Email Address</label>
+<input type="email" name="guardianEmail">
+</div>
+
+<div class="form-group">
+<label>Residential Address</label>
+<textarea name="address"></textarea>
+</div>
+
+<div class="form-group">
+<label>Occupation</label>
+<input type="text" name="occupation">
+</div>
+
+</div>
+
+<button type="submit" class="full-button">
+Submit Registration
+</button>
+
+<p id="registrationMessage" class="message"></p>
+
+</form>
+
+</div>
+</section>
+
+
+<!-- CHECK STATUS -->
+
+<section id="status" class="page">
+
+<div class="container">
+
+<h2>Check Registration Status</h2>
+
+<p>
+Enter the student's registration number.
+</p>
+
+<form id="statusForm">
+
+<div class="form-group">
+<label>Student Registration Number</label>
+<input type="text" id="registrationNumber" required>
+</div>
+
+<button type="submit" class="full-button">
+Check Status
+</button>
+
+</form>
+
+<p id="statusMessage" class="message"></p>
+
+</div>
+</section>
+
+
+<!-- ADMIN LOGIN -->
+
+<section id="login" class="page">
+
+<div class="container">
+
+<h2>School Administrator Login</h2>
+
+<form id="loginForm">
+
+<div class="form-group">
+<label>School Email Address</label>
+<input type="email" required>
+</div>
+
+<div class="form-group">
+<label>Password</label>
+<input type="password" required>
+</div>
+
+<button type="submit" class="full-button">
+Sign In
+</button>
+
+</form>
+
+<p class="message">
+Administrator authentication will be activated
+when the secure backend is connected.
+</p>
+
+</div>
+</section>
+
+
+<!-- SCHOOL ADMIN DASHBOARD -->
+
+<section id="dashboard" class="page">
+
+<div class="container">
+
+<h2>School Admin Dashboard</h2>
+
+<div class="cards">
+
+<div class="card">
+<h3>Students</h3>
+<p id="studentCount">0</p>
+</div>
+
+<div class="card">
+<h3>Teachers</h3>
+<p id="teacherCount">0</p>
+</div>
+
+<div class="card">
+<h3>Attendance</h3>
+<p id="attendanceCount">0</p>
+</div>
+
+<div class="card">
+<h3>Results</h3>
+<p id="resultCount">0</p>
+</div>
+
+</div>
+
+<button onclick="showPage('records')">Student Records</button>
+<button onclick="showPage('teachers')">Teacher Management</button>
+<button onclick="showPage('attendance')">Teacher Attendance</button>
+<button onclick="showPage('examinations')">Examination Results</button>
+
+</div>
+</section>
+
+
+<!-- STUDENT RECORDS -->
+
+<section id="records" class="page">
+
+<div class="container">
+
+<h2>Student Records</h2>
+
+<div class="table-wrapper">
+
+<table>
+<thead>
+<tr>
+<th>Registration Number</th>
+<th>Student Name</th>
+<th>Class</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody id="studentRecords"></tbody>
+
+</table>
+
+</div>
+
+</div>
+</section>
+
+
+<!-- TEACHER MANAGEMENT -->
+
+<section id="teachers" class="page">
+
+<div class="container">
+
+<h2>Teacher Management</h2>
+
+<form id="teacherForm">
+
+<div class="form-group">
+<label>Teacher's Full Name</label>
+<input type="text" name="teacherName" required>
+</div>
+
+<div class="form-group">
+<label>Teacher's Email</label>
+<input type="email" name="teacherEmail" required>
+</div>
+
+<div class="form-group">
+<label>Subject</label>
+<input type="text" name="subject" required>
+</div>
+
+<button type="submit" class="full-button">
+Add Teacher
+</button>
+
+</form>
+
+<div class="table-wrapper">
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Email</th>
+<th>Subject</th>
+</tr>
+</thead>
+
+<tbody id="teacherRecords"></tbody>
+
+</table>
+
+</div>
+
+</div>
+</section>
+
+
+<!-- TEACHER ATTENDANCE -->
+
+<section id="attendance" class="page">
+
+<div class="container">
+
+<h2>Teacher Attendance</h2>
+
+<p>
+Teachers will submit their own attendance
+after secure teacher login is activated.
+</p>
+
+<form id="attendanceForm">
+
+<div class="form-group">
+<label>Teacher Email</label>
+<input type="email" name="teacherEmail" required>
+</div>
+
+<div class="form-group">
+<label>Attendance Date</label>
+<input type="date" name="attendanceDate" required>
+</div>
+
+<div class="form-group">
+<label>Attendance Status</label>
+<select name="attendanceStatus" required>
+<option value="">Select Status</option>
+<option>Present</option>
+<option>Absent</option>
+</select>
+</div>
+
+<button type="submit" class="full-button">
+Submit Attendance
+</button>
+
+</form>
+
+<p id="attendanceMessage" class="message"></p>
+
+</div>
+</section>
+
+
+<!-- EXAMINATION RESULTS -->
+
+<section id="examinations" class="page">
+
+<div class="container">
+
+<h2>Examination and Results Management</h2>
+
+<form id="resultForm">
+
+<div class="form-group">
+<label>Student Registration Number</label>
+<input type="text" name="resultReg" required>
+</div>
+
+<div class="form-group">
+<label>Subject</label>
+<input type="text" name="resultSubject" required>
+</div>
+
+<div class="form-group">
+<label>Term</label>
+<select name="term" required>
+<option value="">Select Term</option>
+<option>First Term</option>
+<option>Second Term</option>
+<option>Third Term</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Score</label>
+<input type="number" name="score" min="0" max="100" required>
+</div>
+
+<button type="submit" class="full-button">
+Save Result
+</button>
+
+</form>
+
+<div class="table-wrapper">
+
+<table>
+<thead>
+<tr>
+<th>Registration Number</th>
+<th>Subject</th>
+<th>Term</th>
+<th>Score</th>
+</tr>
+</thead>
+
+<tbody id="resultRecords"></tbody>
+
+</table>
+
+</div>
+
+</div>
+</section>
+
+
+<footer>
+<p>School Registration © 2026</p>
+</footer>
+
+
+<script>
+
+// PAGE NAVIGATION
+
+function showPage(pageId) {
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+    });
+
+    document.getElementById(pageId).classList.add("active");
+
+    window.scrollTo(0, 0);
+
+    if (pageId === "dashboard" || pageId === "records" ||
+        pageId === "teachers" || pageId === "examinations") {
+        updateDashboard();
+    }
+}
+
+
+// DEMO DATA STORAGE
+
+const getData = key => JSON.parse(localStorage.getItem(key) || "[]");
+
+const saveData = (key, data) =>
+    localStorage.setItem(key, JSON.stringify(data));
+
+
+// STUDENT REGISTRATION DEMO
+
+document.getElementById("registrationForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const form = new FormData(this);
+    const students = getData("schoolStudents");
+
+    const registrationNumber =
+        "SR" + Date.now().toString().slice(-8);
+
+    const student = {
+        registrationNumber,
+        studentName: form.get("studentName"),
+        age: form.get("age"),
+        gender: form.get("gender"),
+        formerSchool: form.get("formerSchool"),
+        classApplying: form.get("classApplying"),
+        status: "Pending"
+    };
+
+    students.push(student);
+    saveData("schoolStudents", students);
+
+    document.getElementById("registrationMessage").textContent =
+        "Registration received. Your registration number is " +
+        registrationNumber +
+        ". Keep it safe to check your status.";
+
+    this.reset();
+    updateDashboard();
+});
+
+
+// CHECK STATUS DEMO
+
+document.getElementById("statusForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const number =
+        document.getElementById("registrationNumber").value.trim();
+
+    const students = getData("schoolStudents");
+
+    const student = students.find(s =>
+        s.registrationNumber.toLowerCase() === number.toLowerCase()
+    );
+
+    document.getElementById("statusMessage").textContent =
+        student
+        ? "Application Status: " + student.status
+        : "Registration number not found on this device.";
+});
+
+
+// ADMIN LOGIN PLACEHOLDER
+
+document.getElementById("loginForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    alert("Secure school administrator login will be activated after backend connection.");
+});
+
+
+// TEACHER MANAGEMENT DEMO
+
+document.getElementById("teacherForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const form = new FormData(this);
+    const teachers = getData("schoolTeachers");
+
+    teachers.push({
+        name: form.get("teacherName"),
+        email: form.get("teacherEmail"),
+        subject: form.get("subject")
+    });
+
+    saveData("schoolTeachers", teachers);
+
+    this.reset();
+    updateDashboard();
+});
+
+
+// TEACHER ATTENDANCE DEMO
+
+document.getElementById("attendanceForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    document.getElementById("attendanceMessage").textContent =
+        "Attendance submission requires secure teacher authentication. This demo form does not record attendance.";
+
+});
+
+
+// EXAMINATION RESULTS DEMO
+
+document.getElementById("resultForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const form = new FormData(this);
+    const results = getData("schoolResults");
+
+    results.push({
+        registrationNumber: form.get("resultReg"),
+        subject: form.get("resultSubject"),
+        term: form.get("term"),
+        score: form.get("score")
+    });
+
+    saveData("schoolResults", results);
+
+    this.reset();
+    updateDashboard();
+});
+
+
+// DASHBOARD UPDATES
+
+function updateDashboard() {
+
+    const students = getData("schoolStudents");
+    const teachers = getData("schoolTeachers");
+    const results = getData("schoolResults");
+
+    document.getElementById("studentCount").textContent = students.length;
+    document.getElementById("teacherCount").textContent = teachers.length;
+    document.getElementById("resultCount").textContent = results.length;
+
+    document.getElementById("attendanceCount").textContent = "—";
+
+    document.getElementById("studentRecords").innerHTML =
+        students.map(s => `
+        <tr>
+            <td>${escapeHTML(s.registrationNumber)}</td>
+            <td>${escapeHTML(s.studentName)}</td>
+            <td>${escapeHTML(s.classApplying)}</td>
+            <td>${escapeHTML(s.status)}</td>
+        </tr>
+        `).join("");
+
+    document.getElementById("teacherRecords").innerHTML =
+        teachers.map(t => `
+        <tr>
+            <td>${escapeHTML(t.name)}</td>
+            <td>${escapeHTML(t.email)}</td>
+            <td>${escapeHTML(t.subject)}</td>
+        </tr>
+        `).join("");
+
+    document.getElementById("resultRecords").innerHTML =
+        results.map(r => `
+        <tr>
+            <td>${escapeHTML(r.registrationNumber)}</td>
+            <td>${escapeHTML(r.subject)}</td>
+            <td>${escapeHTML(r.term)}</td>
+            <td>${escapeHTML(r.score)}</td>
+        </tr>
+        `).join("");
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+updateDashboard();
+
+</script>
+
+</body>
+  </html>
