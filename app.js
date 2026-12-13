@@ -1,35 +1,37 @@
-// SCHOOL REGISTRATION WEBSITE BACKEND
-// No subscriptions, trials, payments, or expiry restrictions.
+// ======================================================
+// SCHOOL REGISTRATION WEBSITE
+// CLOUDFLARE WORKERS BACKEND
+// No Puter, subscriptions, trials, payments or expiry.
+// ======================================================
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+    }
+  });
 
 const P = "schoolreg:";
 
-const json = (data, status = 200) => new Response(
-    JSON.stringify(data),
-    {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization",
-            "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
-        }
-    }
-);
-
 const clean = (v, max = 150) =>
-    String(v ?? "")
-        .replace(/[\u0000-\u001f<>]/g, "")
-        .trim()
-        .slice(0, max);
+  String(v ?? "")
+    .replace(/[\u0000-\u001f<>]/g, "")
+    .trim()
+    .slice(0, max);
 
 const normReg = v =>
-    String(v ?? "").trim().toUpperCase().replace(/\s+/g, "");
+  String(v ?? "").trim().toUpperCase().replace(/\s+/g, "");
 
-const REG_RE = /^[A-Z0-9][A-Z0-9\-/.]{2,29}$/;
+const REG_RE = /^[A-Z0-9][A-Z0-9-/.]{2,29}$/;
 
 const now = () => new Date().toISOString();
 
-const slugify = s => clean(s, 150)
+const slugify = s =>
+  clean(s, 150)
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -37,823 +39,803 @@ const slugify = s => clean(s, 150)
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 
-const get = key => me.puter.kv.get(P + key);
-const set = (key, val) => me.puter.kv.set(P + key, val);
-const del = key => me.puter.kv.del(P + key);
-
-const list = async pattern =>
-    (await me.puter.kv.list(P + pattern, true) || [])
-        .map(x => x.value)
-        .filter(Boolean);
-
 function randomToken() {
-    return crypto.randomUUID() +
-        crypto.randomUUID().replace(/-/g, "");
+  return crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
 }
 
 function bytesHex(bytes) {
-    return Array.from(bytes)
-        .map(b => b.toString(16).padStart(2, "0"))
-        .join("");
+  return Array.from(bytes)
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 function salt() {
-    return bytesHex(
-        crypto.getRandomValues(new Uint8Array(16))
-    );
+  return bytesHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
 async function hashPassword(password, saltHex) {
-    const raw = new Uint8Array(
-        saltHex.match(/.{2}/g).map(x => parseInt(x, 16))
-    );
+  const raw = new Uint8Array(
+    saltHex.match(/.{2}/g).map(x => parseInt(x, 16))
+  );
 
-    const key = await crypto.subtle.importKey(
-        "raw",
-        new TextEncoder().encode(password),
-        "PBKDF2",
-        false,
-        ["deriveBits"]
-    );
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
 
-    const bits = await crypto.subtle.deriveBits({
-        name: "PBKDF2",
-        salt: raw,
-        iterations: 150000,
-        hash: "SHA-256"
-    }, key, 256);
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    salt: raw,
+    iterations: 150000,
+    hash: "SHA-256"
+  }, key, 256);
 
-    return bytesHex(new Uint8Array(bits));
+  return bytesHex(new Uint8Array(bits));
 }
 
 async function passwordRecord(password) {
-    const s = salt();
+  const s = salt();
 
-    return {
-        salt: s,
-        hash: await hashPassword(password, s)
-    };
+  return {
+    salt: s,
+    hash: await hashPassword(password, s)
+  };
 }
 
 async function verifyPassword(password, record) {
-    return !!record &&
-        (await hashPassword(password, record.salt)) === record.hash;
+  if (!record?.salt || !record?.hash) return false;
+
+  const hash = await hashPassword(password, record.salt);
+
+  return hash === record.hash;
 }
 
-async function bodyJson(request) {
-    try {
-        return await request.json();
-    } catch {
-        return {};
+// ======================================================
+// CLOUDFLARE KV STORAGE
+// ======================================================
+
+function db(env) {
+  if (!env.DB) {
+    throw new Error(
+      "Cloudflare KV binding DB is missing. Configure it in Workers settings."
+    );
+  }
+
+  return env.DB;
+}
+
+async function get(env, key) {
+  return db(env).get(P + key, "json");
+}
+
+async function set(env, key, value) {
+  return db(env).put(P + key, JSON.stringify(value));
+}
+
+async function del(env, key) {
+  return db(env).delete(P + key);
+}
+
+async function list(env, prefix) {
+  const store = db(env);
+  const results = [];
+  let cursor;
+
+  do {
+    const page = await store.list({
+      prefix: P + prefix,
+      cursor,
+      limit: 1000
+    });
+
+    for (const item of page.keys) {
+      const value = await store.get(item.name, "json");
+      if (value) results.push(value);
     }
+
+    cursor = page.list_complete ? undefined : page.cursor;
+
+  } while (cursor);
+
+  return results;
+}
+
+async function schoolRecords(env, kind, schoolId) {
+  const records = await list(env, kind + ":");
+
+  return records.filter(r => r.schoolId === schoolId);
+}
+
+// ======================================================
+// REQUEST HELPERS
+// ======================================================
+
+async function bodyJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return {};
+  }
 }
 
 function bearer(request) {
-    return (request.headers.get("Authorization") || "")
-        .replace(/^Bearer\s+/i, "")
-        .trim();
+  return (request.headers.get("Authorization") || "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
 }
-
-async function adminSession(request) {
-    const token = bearer(request);
-
-    if (!token) return null;
-
-    const session = await get("admin-session:" + token);
-
-    if (!session || session.expiresAt < Date.now()) {
-        return null;
-    }
-
-    return session;
-}
-
-async function teacherSession(request) {
-    const token = bearer(request);
-
-    if (!token) return null;
-
-    const session = await get("teacher-session:" + token);
-
-    if (!session || session.expiresAt < Date.now()) {
-        return null;
-    }
-
-    return session;
-}
-
-async function requireAdmin(request) {
-    const s = await adminSession(request);
-
-    if (!s) {
-        return {
-            error: json({
-                error: "Please sign in as a school administrator."
-            }, 401)
-        };
-    }
-
-    return { session: s };
-}
-
-async function requireTeacher(request) {
-    const s = await teacherSession(request);
-
-    if (!s) {
-        return {
-            error: json({
-                error: "Teacher login required. Please sign in again."
-            }, 401)
-        };
-    }
-
-    return { session: s };
-}
-
-async function schoolRecords(kind, schoolId) {
-    return (await list(kind + ":*"))
-        .filter(r => r.schoolId === schoolId);
-}
-
-
-// ======================================================
-// IMAGE UPLOAD
-// ======================================================
 
 async function readRequestBody(request) {
-    const type = request.headers.get("Content-Type") || "";
+  const type = request.headers.get("Content-Type") || "";
 
-    if (type.includes("multipart/form-data")) {
-        const fd = await request.formData();
-        const obj = {};
-
-        for (const [k, v] of fd.entries()) {
-            if (k === "photo" &&
-                v &&
-                typeof v.arrayBuffer === "function") {
-
-                if (v.size > 5 * 1024 * 1024) {
-                    throw new Error(
-                        "Photograph must not exceed 5 MB."
-                    );
-                }
-
-                if (![
-                    "image/jpeg",
-                    "image/png",
-                    "image/webp"
-                ].includes(v.type)) {
-                    throw new Error(
-                        "Use a JPG, PNG or WEBP photograph."
-                    );
-                }
-
-                const bytes = new Uint8Array(
-                    await v.arrayBuffer()
-                );
-
-                let binary = "";
-
-                for (let i = 0; i < bytes.length; i += 0x8000) {
-                    binary += String.fromCharCode(
-                        ...bytes.subarray(i, i + 0x8000)
-                    );
-                }
-
-                obj.photo =
-                    "data:" + v.type + ";base64," + btoa(binary);
-
-            } else {
-                obj[k] = String(v);
-            }
-        }
-
-        return obj;
-    }
-
+  if (!type.includes("multipart/form-data")) {
     return await bodyJson(request);
+  }
+
+  const fd = await request.formData();
+  const obj = {};
+
+  for (const [k, v] of fd.entries()) {
+    if (
+      k === "photo" &&
+      v &&
+      typeof v.arrayBuffer === "function"
+    ) {
+      if (v.size > 5 * 1024 * 1024) {
+        throw new Error("Photograph must not exceed 5 MB.");
+      }
+
+      if (![
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ].includes(v.type)) {
+        throw new Error("Use a JPG, PNG or WEBP photograph.");
+      }
+
+      const bytes = new Uint8Array(await v.arrayBuffer());
+
+      let binary = "";
+
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(
+          ...bytes.subarray(i, i + 0x8000)
+        );
+      }
+
+      obj.photo = "data:" + v.type + ";base64," + btoa(binary);
+
+    } else {
+      obj[k] = String(v);
+    }
+  }
+
+  return obj;
 }
 
+// ======================================================
+// AUTHENTICATION
+// ======================================================
+
+async function adminSession(env, request) {
+  const token = bearer(request);
+
+  if (!token) return null;
+
+  const session = await get(env, "admin-session:" + token);
+
+  if (!session || session.expiresAt < Date.now()) return null;
+
+  return session;
+}
+
+async function teacherSession(env, request) {
+  const token = bearer(request);
+
+  if (!token) return null;
+
+  const session = await get(env, "teacher-session:" + token);
+
+  if (!session || session.expiresAt < Date.now()) return null;
+
+  return session;
+}
+
+async function requireAdmin(env, request) {
+  const session = await adminSession(env, request);
+
+  if (!session) {
+    return {
+      error: json({
+        error: "Please sign in as a school administrator."
+      }, 401)
+    };
+  }
+
+  return { session };
+}
+
+async function requireTeacher(env, request) {
+  const session = await teacherSession(env, request);
+
+  if (!session) {
+    return {
+      error: json({
+        error: "Teacher login required. Please sign in again."
+      }, 401)
+    };
+  }
+
+  return { session };
+}
 
 // ======================================================
 // SCHOOL REGISTRATION
 // ======================================================
 
-router.post("/school/register", async ({ request }) => {
+async function schoolRegister(request, env) {
+  const b = await bodyJson(request);
 
-    const b = await readRequestBody(request);
+  const schoolName = clean(b.schoolName, 150);
+  const username = clean(b.username, 60).toLowerCase();
+  const password = String(b.password || "");
 
-    const schoolName = clean(b.schoolName, 150);
-    const username = clean(b.username, 60).toLowerCase();
-    const password = String(b.password || "");
+  if (schoolName.length < 2) {
+    return json({ error: "Enter the school name." }, 400);
+  }
 
-    if (schoolName.length < 2) {
-        return json({
-            error: "Enter the school name."
-        }, 400);
-    }
+  if (!/^[a-z0-9_.-]{4,60}$/.test(username)) {
+    return json({ error: "Username must be 4–60 characters." }, 400);
+  }
 
-    if (!/^[a-z0-9_.-]{4,60}$/.test(username)) {
-        return json({
-            error: "Username must be 4–60 characters."
-        }, 400);
-    }
+  if (password.length < 10 || password.length > 128) {
+    return json({ error: "Password must be at least 10 characters." }, 400);
+  }
 
-    if (password.length < 10 || password.length > 128) {
-        return json({
-            error: "Password must be at least 10 characters."
-        }, 400);
-    }
+  const schoolId = slugify(schoolName);
 
-    const schoolId = slugify(schoolName);
+  if (await get(env, "admin-user:" + username)) {
+    return json({ error: "Administrator username already exists." }, 409);
+  }
 
-    if (!schoolId) {
-        return json({
-            error: "Invalid school name."
-        }, 400);
-    }
+  if (await get(env, "school:" + schoolId)) {
+    return json({ error: "This school is already registered." }, 409);
+  }
 
-    if (await get("admin-user:" + username)) {
-        return json({
-            error: "That administrator username is already in use."
-        }, 409);
-    }
+  const school = {
+    id: schoolId,
+    name: schoolName,
+    createdAt: now()
+  };
 
-    if (await get("school:" + schoolId)) {
-        return json({
-            error: "A school with that name is already registered."
-        }, 409);
-    }
+  await set(env, "school:" + schoolId, school);
 
-    const pass = await passwordRecord(password);
+  await set(env, "admin-user:" + username, {
+    username,
+    schoolId,
+    fullName: username,
+    password: await passwordRecord(password),
+    createdAt: now(),
+    active: true
+  });
 
-    const school = {
-        id: schoolId,
-        name: schoolName,
-        createdAt: now()
-    };
+  const token = randomToken();
 
-    await set("school:" + schoolId, school);
+  await set(env, "admin-session:" + token, {
+    username,
+    schoolId,
+    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+  });
 
-    await set("admin-user:" + username, {
-        username,
-        schoolId,
-        fullName: username,
-        password: pass,
-        createdAt: now(),
-        active: true
-    });
-
-    const token = randomToken();
-
-    await set("admin-session:" + token, {
-        username,
-        schoolId,
-        expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
-    });
-
-    return json({
-        ok: true,
-        message: "School account created successfully.",
-        token,
-        school
-    });
-});
-
+  return json({
+    ok: true,
+    message: "School account created successfully.",
+    token,
+    school
+  });
+}
 
 // ======================================================
 // ADMIN LOGIN
 // ======================================================
 
-router.post("/admin/login", async ({ request }) => {
+async function adminLogin(request, env) {
+  const b = await bodyJson(request);
 
-    const b = await bodyJson(request);
+  const username = clean(b.username, 60).toLowerCase();
+  const password = String(b.password || "");
 
-    const username = clean(b.username, 60).toLowerCase();
-    const password = String(b.password || "");
+  const user = await get(env, "admin-user:" + username);
 
-    const user = await get("admin-user:" + username);
+  if (
+    !user ||
+    !user.active ||
+    !(await verifyPassword(password, user.password))
+  ) {
+    return json({ error: "Invalid username or password." }, 401);
+  }
 
-    if (
-        !user ||
-        !user.active ||
-        !(await verifyPassword(password, user.password))
-    ) {
-        return json({
-            error: "Invalid username or password."
-        }, 401);
-    }
+  const school = await get(env, "school:" + user.schoolId);
 
-    const school = await get("school:" + user.schoolId);
+  if (!school) {
+    return json({ error: "School account not found." }, 404);
+  }
 
-    if (!school) {
-        return json({
-            error: "School account not found."
-        }, 404);
-    }
+  const token = randomToken();
 
-    const token = randomToken();
+  await set(env, "admin-session:" + token, {
+    username,
+    schoolId: user.schoolId,
+    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+  });
 
-    await set("admin-session:" + token, {
-        username,
-        schoolId: user.schoolId,
-        expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
-    });
-
-    return json({
-        ok: true,
-        token,
-        school
-    });
-});
-
-
-// ======================================================
-// ADMIN PROFILE
-// ======================================================
-
-router.get("/admin/me", async ({ request }) => {
-
-    const a = await requireAdmin(request);
-
-    if (a.error) return a.error;
-
-    const school = await get(
-        "school:" + a.session.schoolId
-    );
-
-    return json({
-        username: a.session.username,
-        isAdmin: true,
-        school: school?.name || null
-    });
-});
-
+  return json({ ok: true, token, school });
+}
 
 // ======================================================
 // STUDENT REGISTRATION
 // ======================================================
 
-async function studentRegistration({ request }) {
+async function studentRegistration(request, env) {
+  let b;
 
-    let b;
+  try {
+    b = await readRequestBody(request);
+  } catch (e) {
+    return json({ error: e.message }, 400);
+  }
 
-    try {
-        b = await readRequestBody(request);
-    } catch (e) {
-        return json({ error: e.message }, 400);
+  const studentName = clean(b.studentName || b.fullName, 100);
+  const school = clean(b.school || b.schoolName, 150);
+
+  const age = clean(b.age, 3);
+  const gender = clean(b.gender, 20);
+  const formerSchool = clean(b.formerSchool, 150);
+  const className = clean(b.className, 60);
+  const phone = clean(b.phone, 30);
+  const photo = String(b.photo || "");
+
+  if (studentName.length < 3) {
+    return json({ error: "Enter the student's full name." }, 400);
+  }
+
+  if (school.length < 2) {
+    return json({ error: "Enter the school name." }, 400);
+  }
+
+  if (!/^\d{1,3}$/.test(age) || Number(age) < 1 || Number(age) > 100) {
+    return json({ error: "Enter a valid age." }, 400);
+  }
+
+  if (!className || !gender) {
+    return json({ error: "Complete the class and gender fields." }, 400);
+  }
+
+  if (!photo.startsWith("data:image/")) {
+    return json({ error: "Please upload the student's photograph." }, 400);
+  }
+
+  const schoolId = slugify(school);
+  const schoolRecord = await get(env, "school:" + schoolId);
+
+  if (!schoolRecord) {
+    return json({ error: "This school is not registered." }, 404);
+  }
+
+  let regNo = normReg(b.regNo);
+
+  // Automatically generate a registration number.
+  if (!regNo) {
+    let unique = false;
+
+    while (!unique) {
+      regNo = "SR-" + crypto.randomUUID()
+        .replace(/-/g, "")
+        .slice(0, 10)
+        .toUpperCase();
+
+      if (!(await get(env, "student:" + regNo))) {
+        unique = true;
+      }
     }
+  }
 
-    const studentName = clean(
-        b.studentName || b.fullName, 100
-    );
+  if (!REG_RE.test(regNo)) {
+    return json({ error: "Invalid registration number." }, 400);
+  }
 
-    const regNo = normReg(b.regNo);
+  const key = "student:" + regNo;
 
-    const school = clean(
-        b.school || b.schoolName, 150
-    );
+  if (await get(env, key)) {
+    return json({ error: "Registration number already exists." }, 409);
+  }
 
-    const age = clean(b.age, 3);
-    const gender = clean(b.gender, 20);
-    const formerSchool = clean(b.formerSchool, 150);
-    const className = clean(b.className, 60);
-    const phone = clean(b.phone, 30);
-    const photo = String(b.photo || "");
+  const record = {
+    type: "student",
+    regNo,
+    studentName,
+    age,
+    gender,
+    formerSchool,
+    className,
+    phone,
+    school,
+    schoolId,
+    photo,
+    status: "Pending",
+    submittedAt: now(),
+    reviewedAt: null,
+    reviewedBy: null
+  };
 
-    if (studentName.length < 3) {
-        return json({
-            error: "Enter the student's full name."
-        }, 400);
-    }
+  await set(env, key, record);
 
-    if (!REG_RE.test(regNo)) {
-        return json({
-            error: "Enter a valid registration number."
-        }, 400);
-    }
-
-    if (school.length < 2) {
-        return json({
-            error: "Enter the school name."
-        }, 400);
-    }
-
-    if (!/^\d{1,3}$/.test(age) ||
-        Number(age) < 1 ||
-        Number(age) > 100) {
-        return json({
-            error: "Enter a valid age."
-        }, 400);
-    }
-
-    if (!className || !gender) {
-        return json({
-            error: "Complete the class and gender fields."
-        }, 400);
-    }
-
-    if (!photo.startsWith("data:image/")) {
-        return json({
-            error: "Please upload the student's photograph."
-        }, 400);
-    }
-
-    const key = "student:" + regNo;
-
-    if (await get(key)) {
-        return json({
-            error: "This registration number already exists."
-        }, 409);
-    }
-
-    const schoolId = slugify(school);
-
-    const record = {
-        type: "student",
-        regNo,
-        studentName,
-        age,
-        gender,
-        formerSchool,
-        className,
-        phone,
-        school,
-        schoolId,
-        photo,
-        status: "Pending",
-        submittedAt: now(),
-        reviewedAt: null,
-        reviewedBy: null
-    };
-
-    await set(key, record);
-
-    return json({
-        ok: true,
-        message: "Student registration submitted successfully.",
-        regNo,
-        status: "Pending"
-    });
+  return json({
+    ok: true,
+    message: "Student registration submitted successfully.",
+    regNo,
+    status: "Pending"
+  });
 }
-
-router.post("/student/register", studentRegistration);
-router.post("/register", studentRegistration);
-
 
 // ======================================================
 // PARENT REGISTRATION
 // ======================================================
 
-router.post("/parent/register", async ({ request }) => {
+async function parentRegister(request, env) {
+  const b = await bodyJson(request);
 
-    const b = await bodyJson(request);
+  const fullName = clean(b.fullName, 100);
+  const phone = clean(b.phone, 30);
+  const email = clean(b.email, 120);
+  const school = clean(b.school || b.schoolName, 150);
+  const studentRegNo = normReg(b.studentRegNo);
+  const homeAddress = clean(b.homeAddress, 300);
+  const relationship = clean(b.relationship, 60);
 
-    const fullName = clean(b.fullName, 100);
-    const phone = clean(b.phone, 30);
-    const email = clean(b.email, 120);
-    const school = clean(b.school, 150);
-    const studentRegNo = normReg(b.studentRegNo);
-    const homeAddress = clean(b.homeAddress, 300);
-    const relationship = clean(b.relationship, 60);
+  if (fullName.length < 3) {
+    return json({ error: "Enter your full name." }, 400);
+  }
 
-    if (fullName.length < 3) {
-        return json({
-            error: "Enter your full name."
-        }, 400);
-    }
+  if (!/^\+?[0-9 ()-]{7,30}$/.test(phone)) {
+    return json({ error: "Enter a valid phone number." }, 400);
+  }
 
-    if (!/^\+?[0-9 ()-]{7,30}$/.test(phone)) {
-        return json({
-            error: "Enter a valid phone number."
-        }, 400);
-    }
-
-    if (!school || !REG_RE.test(studentRegNo)) {
-        return json({
-            error: "Enter the school name and student's registration number."
-        }, 400);
-    }
-
-    const id = crypto.randomUUID();
-
-    await set("parent:" + id, {
-        id,
-        type: "parent",
-        fullName,
-        phone,
-        email,
-        school,
-        schoolId: slugify(school),
-        studentRegNo,
-        homeAddress,
-        relationship,
-        submittedAt: now()
-    });
-
+  if (!school || !REG_RE.test(studentRegNo)) {
     return json({
-        ok: true,
-        message: "Parent registration submitted successfully.",
-        id
-    });
-});
+      error: "Enter the school name and student's registration number."
+    }, 400);
+  }
 
+  const student = await get(env, "student:" + studentRegNo);
+
+  if (!student || student.schoolId !== slugify(school)) {
+    return json({ error: "Student registration not found in this school." }, 404);
+  }
+
+  const id = crypto.randomUUID();
+
+  await set(env, "parent:" + id, {
+    id,
+    type: "parent",
+    fullName,
+    phone,
+    email,
+    school,
+    schoolId: slugify(school),
+    studentRegNo,
+    homeAddress,
+    relationship,
+    submittedAt: now()
+  });
+
+  return json({
+    ok: true,
+    message: "Parent registration submitted successfully.",
+    id
+  });
+}
 
 // ======================================================
 // GUIDANCE REGISTRATION
 // ======================================================
 
-router.post("/guidance/register", async ({ request }) => {
+async function guidanceRegister(request, env) {
+  const b = await bodyJson(request);
 
-    const b = await bodyJson(request);
+  const fullName = clean(b.fullName, 100);
+  const phone = clean(b.phone, 30);
+  const email = clean(b.email, 120);
+  const school = clean(b.school, 150);
+  const relationship = clean(b.relationship, 80);
+  const studentRegNo = normReg(b.studentRegNo);
 
-    const fullName = clean(b.fullName, 100);
-    const phone = clean(b.phone, 30);
-    const email = clean(b.email, 120);
-    const school = clean(b.school, 150);
-    const relationship = clean(b.relationship, 80);
-    const studentRegNo = normReg(b.studentRegNo);
+  if (fullName.length < 3) {
+    return json({ error: "Enter your full name." }, 400);
+  }
 
-    if (fullName.length < 3) {
-        return json({
-            error: "Enter your full name."
-        }, 400);
-    }
+  if (!/^\+?[0-9 ()-]{7,30}$/.test(phone)) {
+    return json({ error: "Enter a valid phone number." }, 400);
+  }
 
-    if (!/^\+?[0-9 ()-]{7,30}$/.test(phone)) {
-        return json({
-            error: "Enter a valid phone number."
-        }, 400);
-    }
+  if (!REG_RE.test(studentRegNo) || !school) {
+    return json({ error: "Enter the school and student registration number." }, 400);
+  }
 
-    if (!REG_RE.test(studentRegNo) || !school) {
-        return json({
-            error: "Enter the school name and student's registration number."
-        }, 400);
-    }
+  const student = await get(env, "student:" + studentRegNo);
 
-    const id = crypto.randomUUID();
+  if (!student || student.schoolId !== slugify(school)) {
+    return json({ error: "Student registration not found." }, 404);
+  }
 
-    await set("guidance:" + id, {
-        id,
-        type: "guidance",
-        fullName,
-        phone,
-        email,
-        school,
-        schoolId: slugify(school),
-        relationship,
-        studentRegNo,
-        submittedAt: now()
-    });
+  const id = crypto.randomUUID();
 
-    return json({
-        ok: true,
-        message: "Guidance registration submitted successfully.",
-        id
-    });
-});
+  await set(env, "guidance:" + id, {
+    id,
+    type: "guidance",
+    fullName,
+    phone,
+    email,
+    school,
+    schoolId: slugify(school),
+    relationship,
+    studentRegNo,
+    submittedAt: now()
+  });
 
+  return json({ ok: true, id });
+}
 
 // ======================================================
 // CHECK REGISTRATION STATUS
 // ======================================================
 
-router.get("/status", async ({ request }) => {
+async function checkStatus(request, env) {
+  const regNo = normReg(
+    new URL(request.url).searchParams.get("reg")
+  );
 
-    const regNo = normReg(
-        new URL(request.url).searchParams.get("reg")
-    );
+  if (!REG_RE.test(regNo)) {
+    return json({ error: "Enter a valid registration number." }, 400);
+  }
 
-    if (!REG_RE.test(regNo)) {
-        return json({
-            error: "Enter a valid registration number."
-        }, 400);
-    }
+  const r = await get(env, "student:" + regNo);
 
-    const r = await get("student:" + regNo);
-
-    if (!r) {
-        return json({
-            error: "No registration found with this registration number."
-        }, 404);
-    }
-
+  if (!r) {
     return json({
-        regNo: r.regNo,
-        status: r.status,
-        submittedAt: r.submittedAt,
-        reviewedAt: r.reviewedAt
-    });
-});
+      error: "No registration found with this registration number."
+    }, 404);
+  }
 
-
-// ======================================================
-// ADMIN DASHBOARD SUMMARY
-// ======================================================
-
-router.get("/admin/summary", async ({ request }) => {
-
-    const a = await requireAdmin(request);
-
-    if (a.error) return a.error;
-
-    const id = a.session.schoolId;
-
-    const [
-        students,
-        parents,
-        guidance,
-        teachers,
-        attendance
-    ] = await Promise.all([
-        schoolRecords("student", id),
-        schoolRecords("parent", id),
-        schoolRecords("guidance", id),
-        schoolRecords("teacher", id),
-        schoolRecords("attendance", id)
-    ]);
-
-    return json({
-        students: students.length,
-        parents: parents.length,
-        guidance: guidance.length,
-        teachers: teachers.length,
-        attendance: attendance.length
-    });
-});
-
+  return json({
+    regNo: r.regNo,
+    status: r.status,
+    submittedAt: r.submittedAt,
+    reviewedAt: r.reviewedAt
+  });
+}
 
 // ======================================================
-// VIEW STUDENT RECORDS
+// ADMIN PROFILE
 // ======================================================
 
-router.get("/admin/registrations", async ({ request }) => {
+async function adminMe(request, env) {
+  const a = await requireAdmin(env, request);
+  if (a.error) return a.error;
 
-    const a = await requireAdmin(request);
+  const school = await get(env, "school:" + a.session.schoolId);
 
-    if (a.error) return a.error;
+  return json({
+    username: a.session.username,
+    isAdmin: true,
+    school: school?.name || null
+  });
+}
 
-    const records = (
-        await schoolRecords("student", a.session.schoolId)
-    ).sort((x, y) =>
-        y.submittedAt.localeCompare(x.submittedAt)
-    );
+// ======================================================
+// ADMIN SUMMARY
+// ======================================================
 
-    return json({
-        registrations: records
-    });
-});
+async function adminSummary(request, env) {
+  const a = await requireAdmin(env, request);
+  if (a.error) return a.error;
 
+  const id = a.session.schoolId;
+
+  const [
+    students,
+    parents,
+    guidance,
+    teachers,
+    attendance,
+    results
+  ] = await Promise.all([
+    schoolRecords(env, "student", id),
+    schoolRecords(env, "parent", id),
+    schoolRecords(env, "guidance", id),
+    schoolRecords(env, "teacher", id),
+    schoolRecords(env, "attendance", id),
+    schoolRecords(env, "result", id)
+  ]);
+
+  return json({
+    students: students.length,
+    parents: parents.length,
+    guidance: guidance.length,
+    teachers: teachers.length,
+    attendance: attendance.length,
+    results: results.length
+  });
+}
+
+// ======================================================
+// ADMIN STUDENT RECORDS
+// ======================================================
+
+async function adminRegistrations(request, env) {
+  const a = await requireAdmin(env, request);
+  if (a.error) return a.error;
+
+  const records = await schoolRecords(
+    env, "student", a.session.schoolId
+  );
+
+  records.sort((x, y) =>
+    y.submittedAt.localeCompare(x.submittedAt)
+  );
+
+  return json({ registrations: records });
+}
 
 // ======================================================
 // APPROVE OR REJECT STUDENTS
 // ======================================================
 
-router.post("/admin/decision", async ({ request }) => {
+async function adminDecision(request, env) {
+  const a = await requireAdmin(env, request);
+  if (a.error) return a.error;
 
-    const a = await requireAdmin(request);
+  const b = await bodyJson(request);
+  const regNo = normReg(b.regNo);
 
-    if (a.error) return a.error;
+  if (
+    !REG_RE.test(regNo) ||
+    !["Pending", "Approved", "Rejected"].includes(b.status)
+  ) {
+    return json({ error: "Invalid registration number or status." }, 400);
+  }
 
-    const b = await bodyJson(request);
+  const r = await get(env, "student:" + regNo);
 
-    const regNo = normReg(b.regNo);
+  if (!r) {
+    return json({ error: "Student registration not found." }, 404);
+  }
 
-    if (
-        !REG_RE.test(regNo) ||
-        !["Pending", "Approved", "Rejected"].includes(b.status)
-    ) {
-        return json({
-            error: "Invalid registration number or status."
-        }, 400);
-    }
+  if (r.schoolId !== a.session.schoolId) {
+    return json({ error: "You cannot modify another school's record." }, 403);
+  }
 
-    const r = await get("student:" + regNo);
+  r.status = b.status;
+  r.reviewedAt = now();
+  r.reviewedBy = a.session.username;
 
-    if (!r) {
-        return json({
-            error: "Student registration not found."
-        }, 404);
-    }
+  await set(env, "student:" + regNo, r);
 
-    if (r.schoolId !== a.session.schoolId) {
-        return json({
-            error: "You cannot modify another school's record."
-        }, 403);
-    }
-
-    r.status = b.status;
-    r.reviewedAt = now();
-    r.reviewedBy = a.session.username;
-
-    await set("student:" + regNo, r);
-
-    return json({
-        ok: true,
-        registration: r
-    });
-});
-
-
-// ======================================================
-// DELETE STUDENT RECORD
-// ======================================================
-
-router.post("/admin/delete", async ({ request }) => {
-
-    const a = await requireAdmin(request);
-
-    if (a.error) return a.error;
-
-    const b = await bodyJson(request);
-    const regNo = normReg(b.regNo);
-
-    const r = await get("student:" + regNo);
-
-    if (!r) {
-        return json({
-            error: "Registration not found."
-        }, 404);
-    }
-
-    if (r.schoolId !== a.session.schoolId) {
-        return json({
-            error: "You cannot delete another school's record."
-        }, 403);
-    }
-
-    await del("student:" + regNo);
-
-    return json({ ok: true });
-});
-
-
-// ======================================================
-// PARENT, GUIDANCE AND ATTENDANCE RECORDS
-// ======================================================
-
-for (const [route, kind, keyName] of [
-    ["parents", "parent", "parents"],
-    ["guidance", "guidance", "guidance"],
-    ["attendance", "attendance", "attendance"]
-]) {
-
-    router.get("/admin/" + route, async ({ request }) => {
-
-        const a = await requireAdmin(request);
-
-        if (a.error) return a.error;
-
-        const records = await schoolRecords(
-            kind,
-            a.session.schoolId
-        );
-
-        records.sort((x, y) =>
-            String(y.submittedAt || y.date || "")
-                .localeCompare(String(x.submittedAt || x.date || ""))
-        );
-
-        return json({
-            [keyName]: records
-        });
-    });
+  return json({ ok: true, registration: r });
 }
 
+// ======================================================
+// DELETE STUDENT
+// ======================================================
+
+async function adminDelete(request, env) {
+  const a = await requireAdmin(env, request);
+  if (a.error) return a.error;
+
+  const b = await bodyJson(request);
+  const regNo = normReg(b.regNo);
+
+  const r = await get(env, "student:" + regNo);
+
+  if (!r) {
+    return json({ error: "Registration not found." }, 404);
+  }
+
+  if (r.schoolId !== a.session.schoolId) {
+    return json({ error: "You cannot delete another school's record." }, 403);
+  }
+
+  await del(env, "student:" + regNo);
+
+  return json({ ok: true });
+}
+
+// ======================================================
+// ADMIN PARENTS, GUIDANCE, ATTENDANCE
+// ======================================================
+
+async function adminList(request, env, kind, keyName) {
+  const a = await requireAdmin(env, request);
+  if (a.error) return a.error;
+
+  const records = await schoolRecords(
+    env, kind, a.session.schoolId
+  );
+
+  records.sort((x, y) =>
+    String(y.submittedAt || y.date || "")
+      .localeCompare(String(x.submittedAt || x.date || ""))
+  );
+
+  return json({ [keyName]: records });
+}
 
 // ======================================================
 // CREATE TEACHER ACCOUNT
 // ======================================================
 
-router.post("/admin/teachers/create", async ({ request }) => {
+async function createTeacher(request, env) {
+  const a = await requireAdmin(env, request);
+  if (a.error) return a.error;
 
-    const a = await requireAdmin(request);
+  const b = await bodyJson(request);
 
-    if (a.error) return a.error;
+  const username = clean(b.username, 60).toLowerCase();
+  const password = String(b.password || "");
+  const fullName = clean(b.fullName, 100);
 
-    const b = await bodyJson(request);
+  if (!/^[a-z0-9_.-]{3,60}$/.test(username)) {
+    return json({ error: "Enter a valid teacher username." }, 400);
+  }
 
-    const username = clean(b.username, 60).toLowerCase();
-    const password = String(b.password || "");
-    const fullName = clean(b.fullName, 100);
+  if (password.length < 8 || password.length > 128) {
+    return json({ error: "Teacher password must be at least 8 characters." }, 400);
+  }
 
-    if (!/^[a-z0-9_.-]{3,60}$/.test(username)) {
-        return json({
-            error: "Enter a valid teacher username."
-        }, 400);
-    }
+  if (fullName.length < 3) {
+    return json({ error: "Enter the teacher's full name." }, 400);
+  }
 
-    if (password.length < 8 || password.length > 128) {
-        return json({
-            error: "Teacher password must be at least 8 characters."
-        }, 400);
-    }
+  const key = "teacher-user:" + username;
 
-    if (fullName.length < 3) {
-        return json({
-            error: "Enter the teacher's full name."
-        }, 400);
-    }
+  if (await get(env, key)) {
+    return json({ error: "Teacher username already exists." }, 409);
+  }
 
-    const key = "teacher-user:" + u
+  const id = crypto.randomUUID();
+
+  const teacher = {
+    id,
+    username,
+    fullName,
+    schoolId: a.session.schoolId,
+    startTime: clean(b.startTime, 40),
+    yearsAtSchool: clean(b.yearsAtSchool, 20),
+    createdAt: now(),
+    active: true
+  };
+
+  await set(env, key, {
+    ...teacher,
+    password: await passwordRecord(password)
+  });
+
+  await set(env, "teacher:" + id, teacher);
+
+  return json({
+    ok: true,
+    message: "Teacher account created successfully.",
+    teacher
+  });
+}
+
+// ======================================================
+// TEACHER LOGIN
+// ======================================================
+
+async function teacherLogin(request, env) {
+  const b = await bodyJson(request);
+
+  const username = clean(b.username, 60).toLowerCase(
