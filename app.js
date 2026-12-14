@@ -839,3 +839,285 @@ async function teacherLogin(request, env) {
   const b = await bodyJson(request);
 
   const username = clean(b.username, 60).toLowerCase(
+  const username = clean(b.username, 60).toLowerCase();
+  const password = String(b.password || "");
+
+  const user = await get(env, "teacher-user:" + username);
+
+  if (
+    !user ||
+    !user.active ||
+    !(await verifyPassword(password, user.password))
+  ) {
+    return json({ error: "Invalid teacher username or password." }, 401);
+  }
+
+  const token = randomToken();
+
+  await set(env, "teacher-session:" + token, {
+    username,
+    teacherId: user.id,
+    schoolId: user.schoolId,
+    fullName: user.fullName,
+    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+  });
+
+  return json({
+    ok: true,
+    token,
+    teacher: {
+      id: user.id,
+      username: user.username,
+      fullName: user.fullName
+    }
+  });
+}
+
+// ======================================================
+// TEACHER PROFILE
+// ======================================================
+
+async function teacherMe(request, env) {
+  const a = await requireTeacher(env, request);
+  if (a.error) return a.error;
+
+  return json({
+    ok: true,
+    teacher: {
+      username: a.session.username,
+      fullName: a.session.fullName
+    }
+  });
+}
+
+// ======================================================
+// TEACHER ATTENDANCE
+// ======================================================
+
+async function teacherAttendance(request, env) {
+  const a = await requireTeacher(env, request);
+  if (a.error) return a.error;
+
+  const b = await bodyJson(request);
+
+  const status = clean(b.status, 30);
+
+  const allowed = [
+    "Present",
+    "Absent",
+    "Late",
+    "On Leave"
+  ];
+
+  if (!allowed.includes(status)) {
+    return json({ error: "Invalid attendance status." }, 400);
+  }
+
+  const date = new Date().toISOString().slice(0, 10);
+
+  const id = a.session.teacherId + ":" + date;
+
+  const record = {
+    id,
+    teacherId: a.session.teacherId,
+    teacherName: a.session.fullName,
+    username: a.session.username,
+    schoolId: a.session.schoolId,
+    date,
+    status,
+    submittedAt: now()
+  };
+
+  await set(env, "attendance:" + id, record);
+
+  return json({
+    ok: true,
+    message: "Attendance submitted successfully.",
+    attendance: record
+  });
+}
+
+// ======================================================
+// EXAMINATION RESULTS
+// ======================================================
+
+async function saveResult(request, env) {
+  const a = await requireAdmin(env, request);
+  if (a.error) return a.error;
+
+  const b = await bodyJson(request);
+
+  const regNo = normReg(b.regNo);
+  const subject = clean(b.subject, 100);
+  const term = clean(b.term, 50);
+  const session = clean(b.session, 30);
+  const score = Number(b.score);
+
+  if (!REG_RE.test(regNo) || !subject || !term || !session) {
+    return json({ error: "Complete all examination result fields." }, 400);
+  }
+
+  if (!Number.isFinite(score) || score < 0 || score > 100) {
+    return json({ error: "Score must be between 0 and 100." }, 400);
+  }
+
+  const student = await get(env, "student:" + regNo);
+
+  if (!student || student.schoolId !== a.session.schoolId) {
+    return json({ error: "Student not found in your school." }, 404);
+  }
+
+  const id = crypto.randomUUID();
+
+  const result = {
+    id,
+    regNo,
+    studentName: student.studentName,
+    subject,
+    term,
+    session,
+    score,
+    schoolId: a.session.schoolId,
+    submittedAt: now()
+  };
+
+  await set(env, "result:" + id, result);
+
+  return json({
+    ok: true,
+    message: "Examination result saved successfully.",
+    result
+  });
+}
+
+// ======================================================
+// ADMIN LOGOUT
+// ======================================================
+
+async function adminLogout(request, env) {
+  const token = bearer(request);
+
+  if (token) {
+    await del(env, "admin-session:" + token);
+  }
+
+  return json({ ok: true, message: "Administrator logged out." });
+}
+
+// ======================================================
+// TEACHER LOGOUT
+// ======================================================
+
+async function teacherLogout(request, env) {
+  const token = bearer(request);
+
+  if (token) {
+    await del(env, "teacher-session:" + token);
+  }
+
+  return json({ ok: true, message: "Teacher logged out." });
+}
+
+// ======================================================
+// MAIN CLOUDFLARE WORKER ROUTER
+// ======================================================
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    const method = request.method.toUpperCase();
+
+    if (method === "OPTIONS") {
+      return json({ ok: true });
+    }
+
+    try {
+
+      // PUBLIC ROUTES
+
+      if (method === "POST" && path === "/school/register")
+        return await schoolRegister(request, env);
+
+      if (method === "POST" && path === "/admin/login")
+        return await adminLogin(request, env);
+
+      if (method === "POST" && path === "/student/register")
+        return await studentRegistration(request, env);
+
+      if (method === "POST" && path === "/parent/register")
+        return await parentRegister(request, env);
+
+      if (method === "POST" && path === "/guidance/register")
+        return await guidanceRegister(request, env);
+
+      if (method === "GET" && path === "/status")
+        return await checkStatus(request, env);
+
+      // ADMIN ROUTES
+
+      if (method === "GET" && path === "/admin/me")
+        return await adminMe(request, env);
+
+      if (method === "GET" && path === "/admin/summary")
+        return await adminSummary(request, env);
+
+      if (method === "GET" && path === "/admin/registrations")
+        return await adminRegistrations(request, env);
+
+      if (method === "POST" && path === "/admin/decision")
+        return await adminDecision(request, env);
+
+      if (method === "POST" && path === "/admin/delete")
+        return await adminDelete(request, env);
+
+      if (method === "GET" && path === "/admin/parents")
+        return await adminList(request, env, "parent", "parents");
+
+      if (method === "GET" && path === "/admin/guidance")
+        return await adminList(request, env, "guidance", "guidance");
+
+      if (method === "GET" && path === "/admin/teachers")
+        return await adminList(request, env, "teacher", "teachers");
+
+      if (method === "GET" && path === "/admin/attendance")
+        return await adminList(request, env, "attendance", "attendance");
+
+      if (method === "GET" && path === "/admin/results")
+        return await adminList(request, env, "result", "results");
+
+      if (method === "POST" && path === "/admin/teacher/create")
+        return await createTeacher(request, env);
+
+      if (method === "POST" && path === "/admin/result/save")
+        return await saveResult(request, env);
+
+      if (method === "POST" && path === "/admin/logout")
+        return await adminLogout(request, env);
+
+      // TEACHER ROUTES
+
+      if (method === "POST" && path === "/teacher/login")
+        return await teacherLogin(request, env);
+
+      if (method === "GET" && path === "/teacher/me")
+        return await teacherMe(request, env);
+
+      if (method === "POST" && path === "/teacher/attendance")
+        return await teacherAttendance(request, env);
+
+      if (method === "POST" && path === "/teacher/logout")
+        return await teacherLogout(request, env);
+
+      return json({
+        error: "API route not found.",
+        path
+      }, 404);
+
+    } catch (error) {
+      return json({
+        error: error.message || "Internal server error."
+      }, 500);
+    }
+  }
+};
