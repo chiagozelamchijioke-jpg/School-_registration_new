@@ -1,1 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1557A0">
 
+<title>School Registration</title>
+
+<style>
+:root {
+    --primary: #1557A0;
+    --dark: #103F78;
+    --gold: #D5A640;
+    --background: #F5F8FC;
+    --white: #FFFFFF;
+    --text: #243247;
+    --border: #DCE4EF;
+    --success: #198754;
+    --danger: #DC3545;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+header {
+    background: var(--primary);
+    color: white;
+    padding: 18px;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 25px;
+}
+
+header p {
+    color: #E8EFF8;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    background: white;
+    box-shadow: 0 2px 8px #00000010;
+}
+
+button, .nav-button {
+    border: none;
+    background: var(--primary);
+    color: white;
+    padding: 11px 17px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button:hover {
+    background: var(--dark);
+}
+
+.container {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 12px #00000009;
+    border: 1px solid var(--border);
+}
+
+h2, h3 {
+    color: var(--primary);
+    margin-bottom: 15px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0 15px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+label {
+    font-weight: bold;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+}
+
+.stat {
+    background: white;
+    padding: 20px;
+    border-left: 5px solid var(--gold);
+    border-radius: 8px;
+}
+
+.stat h3 {
+    font-size: 27px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    background: white;
+}
+
+th, td {
+    padding: 12px;
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+th {
+    background: var(--primary);
+    color: white;
+}
+
+.notice {
+    padding: 12px;
+    background: #EAF2FC;
+    border-left: 4px solid var(--primary);
+    margin-bottom: 15px;
+}
+
+.message {
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 5px;
+}
+
+.success {
+    background: #D9F5E5;
+    color: #126638;
+}
+
+.error {
+    background: #FCE1E1;
+    color: #9B1C1C;
+}
+
+footer {
+    background: var(--dark);
+    color: white;
+    text-align: center;
+    padding: 22px;
+    margin-top: 40px;
+}
+
+@media(max-width:600px) {
+    header h1 {
+        font-size: 21px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+
+    table {
+        font-size: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>SCHOOL REGISTRATION</h1>
+    <p>School Management and Administration Portal</p>
+</header>
+
+<nav>
+    <button onclick="showPage('home')">Home</button>
+    <button onclick="showPage('student')">Student Registration</button>
+    <button onclick="showPage('parent')">Parent Registration</button>
+    <button onclick="showPage('status')">Check Status</button>
+    <button onclick="showPage('school')">School Admin</button>
+    <button onclick="showPage('teacher')">Teacher Login</button>
+</nav>
+
+<main class="container">
+
+<!-- HOME -->
+
+<section id="home" class="page">
+    <div class="card">
+        <h2>Welcome to School Registration</h2>
+        <p>
+            A digital school registration and management
+            platform designed to simplify student registration,
+            parent records, teacher administration,
+            attendance and examination management.
+        </p>
+        <br>
+        <div class="notice">
+            Register students, manage school records
+            and access school administration services.
+        </div>
+        <button onclick="showPage('student')">
+            Register a Student
+        </button>
+    </div>
+</section>
+
+<!-- STUDENT REGISTRATION -->
+
+<section id="student" class="page hidden">
+    <div class="card">
+        <h2>Student Registration</h2>
+
+        <form id="studentForm">
+
+            <label>Student Full Name</label>
+            <input name="fullName" required>
+
+            <label>Age</label>
+            <input name="age" type="number" min="1" required>
+
+            <label>Gender</label>
+            <select name="gender" required>
+                <option value="">Select Gender</option>
+                <option>Male</option>
+                <option>Female</option>
+            </select>
+
+            <label>Former School</label>
+            <input name="formerSchool">
+
+            <label>Class</label>
+            <select name="className" required>
+                <option value="">Select Class</option>
+                <option>Nursery 1</option>
+                <option>Nursery 2</option>
+                <option>Primary 1</option>
+                <option>Primary 2</option>
+                <option>Primary 3</option>
+                <option>Primary 4</option>
+                <option>Primary 5</option>
+                <option>Primary 6</option>
+                <option>JSS 1</option>
+                <option>JSS 2</option>
+                <option>JSS 3</option>
+                <option>SS 1</option>
+                <option>SS 2</option>
+                <option>SS 3</option>
+            </select>
+
+            <label>School Name</label>
+            <input name="schoolName" required>
+
+            <label>Parent/Guardian Phone</label>
+            <input name="phone" type="tel" required>
+
+            <label>Student Photograph</label>
+            <input
+                type="file"
+                name="photo"
+                id="studentPhoto"
+                accept="image/png,image/jpeg,image/webp"
+                capture="user"
+                required
+            >
+
+            <button type="submit">Submit Registration</button>
+
+        </form>
+
+        <div id="studentMessage"></div>
+    </div>
+</section>
+
+<!-- PARENT REGISTRATION -->
+
+<section id="parent" class="page hidden">
+    <div class="card">
+        <h2>Parent Registration</h2>
+
+        <form id="parentForm">
+
+            <label>Parent Full Name</label>
+            <input name="fullName" required>
+
+            <label>Phone Number</label>
+            <input name="phone" type="tel" required>
+
+            <label>Email Address</label>
+            <input name="email" type="email">
+
+            <label>Home Address</label>
+            <textarea name="homeAddress" required></textarea>
+
+            <label>Relationship</label>
+            <select name="relationship" required>
+                <option value="">Select Relationship</option>
+                <option>Father</option>
+                <option>Mother</option>
+                <option>Other</option>
+            </select>
+
+            <label>School Name</label>
+            <input name="schoolName" required>
+
+            <button type="submit">Register Parent</button>
+
+        </form>
+
+        <div id="parentMessage"></div>
+    </div>
+</section>
+
+<!-- STATUS CHECK -->
+
+<section id="status" class="page hidden">
+    <div class="card">
+        <h2>Check Registration Status</h2>
+
+        <p>Enter your student registration number.</p>
+
+        <form id="statusForm">
+            <input
+                name="reg"
+                placeholder="Enter Registration Number"
+                required
+            >
+
+            <button type="submit">Check Status</button>
+        </form>
+
+        <div id="statusMessage"></div>
+    </div>
+</section>
+
+<!-- SCHOOL ADMIN -->
+
+<section id="school" class="page hidden">
+
+    <div class="card" id="schoolRegistration">
+        <h2>Register Your School</h2>
+
+        <form id="schoolForm">
+
+            <label>School Name</label>
+            <input name="schoolName" required>
+
+            <label>School Address</label>
+            <textarea name="address" required></textarea>
+
+            <label>Administrator Name</label>
+            <input name="adminName" required>
+
+            <label>Username</label>
+            <input name="username" required>
+
+            <label>Password</label>
+            <input name="password" type="password" required minlength="8">
+
+            <button type="submit">Register School</button>
+
+        </form>
+
+        <div id="schoolMessage"></div>
+    </div>
+
+    <div class="card">
+        <h2>School Administrator Login</h2>
+
+        <form id="adminLoginForm">
+
+            <label>Username</label>
+            <input name="username" required>
+
+            <label>Password</label>
+            <input name="password" type="password" required>
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <div id="adminMessage"></div>
+    </div>
+
+</section>
+
+<!-- ADMIN DASHBOARD -->
+
+<section id="dashboard" class="page hidden">
+
+    <div class="card">
+        <h2>School Administrator Dashboard</h2>
+
+        <p id="schoolWelcome">Welcome, Administrator.</p>
+
+        <button onclick="loadDashboard()">Refresh Dashboard</button>
+        <button onclick="adminLogout()">Logout</button>
+    </div>
+
+    <div class="grid">
+
+        <div class="stat">
+            <h3 id="studentCount">0</h3>
+            <p>Students</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="parentCount">0</h3>
+            <p>Parents</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="teacherCount">0</h3>
+            <p>Teachers</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="attendanceCount">0</h3>
+            <p>Attendance Records</p>
+        </div>
+
+    </div>
+
+    <div class="card">
+        <h2>Administration Modules</h2>
+
+        <div class="grid">
+            <button onclick="loadRecords('registrations')">Student Records</button>
+            <button onclick="loadRecords('parents')">Parent Records</button>
+            <button onclick="loadRecords('teachers')">Teacher Management</button>
+            <button onclick="loadRecords('attendance')">Teacher Attendance</button>
+            <button onclick="loadRecords('results')">Examination Results</button>
+            <button onclick="loadRecords('guidance')">Guidance Reports</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Register Teacher</h2>
+
+        <form id="teacherForm">
+
+            <label>Teacher Full Name</label>
+            <input name="fullName" required>
+
+            <label>Username</label>
+            <input name="username" required>
+
+            <label>Password</label>
+            <input name="password" type="password" required minlength="8">
+
+            <label>Subject</label>
+            <input name="subject">
+
+            <label>Years at School</label>
+            <input name="yearsAtSchool" type="number" min="0">
+
+            <label>Start Time</label>
+            <input name="startTime" type="time">
+
+            <button type="submit">Create Teacher Account</button>
+
+        </form>
+
+        <div id="teacherMessage"></div>
+    </div>
+
+    <div class="card">
+        <h2>Examination Results</h2>
+
+        <form id="resultForm">
+
+            <label>Student Registration Number</label>
+            <input name="reg" required>
+
+            <label>Subject</label>
+            <input name="subject" required>
+
+            <label>Examination</label>
+            <input name="exam" required>
+
+            <label>Score</label>
+            <input name="score" type="number" min="0" max="100" required>
+
+            <button type="submit">Save Result</button>
+
+        </form>
+
+        <div id="resultMessage"></div>
+    </div>
+
+    <div class="card">
+        <h2>Records</h2>
+        <div id="recordsOutput"></div>
+    </div>
+
+</section>
+
+<!-- TEACHER LOGIN -->
+
+<section id="teacher" class="page hidden">
+
+    <div class="card">
+        <h2>Teacher Login</h2>
+
+        <form id="teacherLoginForm">
+
+            <label>Username</label>
+            <input name="username" required>
+
+            <label>Password</label>
+            <input name="password" type="password" required>
+
+            <button type="submit">Teacher Login</button>
+
+        </form>
+
+        <div id="teacherLoginMessage"></div>
+    </div>
+
+</section>
+
+<!-- TEACHER DASHBOARD -->
+
+<section id="teacherDashboard" class="page hidden">
+
+    <div class="card">
+        <h2>Teacher Dashboard</h2>
+
+        <p id="teacherWelcome">Welcome, Teacher.</p>
+
+        <button onclick="teacherLogout()">Logout</button>
+    </div>
+
+    <div class="card">
+        <h2>My Attendance</h2>
+
+        <form id="attendanceForm">
+
+            <label>Attendance Status</label>
+
+            <select name="status" required>
+                <option>Present</option>
+                <option>Absent</option>
+                <option>Late</option>
+                <option>On Leave</option>
+            </select>
+
+            <button type="submit">Submit Attendance</button>
+
+        </form>
+
+        <div id="attendanceMessage"></div>
+    </div>
+
+</section>
+
+</main>
+
+<footer>
+    <p>School Registration Website</p>
+    <p>School Management and Administration System</p>
+    <p>© 2026 All Rights Reserved.</p>
+</footer>
+
+<script>
+
+/* CLOUDFLARE BACKEND CONNECTION */
+
+const API_URL =
+"https://school-registration-new.chiagozelamchijioke.workers.dev";
+
+let adminToken = localStorage.getItem("schoolreg_admin_token") || "";
+let teacherToken = localStorage.getItem("schoolreg_teacher_token") || "";
+
+
+/* PAGE NAVIGATION */
+
+function showPage(page) {
+    document.querySelectorAll(".page").forEach(section => {
+        section.classList.add("hidden");
+    });
+
+    const selected = document.getElementById(page);
+
+    if (selected) {
+        selected.classList.remove("hidden");
+    }
+
+    window.scrollTo(0, 0);
+}
+
+
+/* MESSAGE DISPLAY */
+
+function message(id, text, success = true) {
+    const element = document.getElementById(id);
+
+    element.innerHTML = "";
+
+    const box = document.createElement("div");
+    box.className = "message " + (success ? "success" : "error");
+    box.textContent = text;
+
+    element.appendChild(box);
+}
+
+
+/* API REQUEST */
+
+async function api(path, options = {}) {
+
+    const headers = {
+        ...(options.headers || {})
+    };
+
+    if (adminToken) {
+        headers.Authorization = "Bearer " + adminToken;
+    }
+
+    const response = await fetch(API_URL + path, {
+        ...options,
+        headers
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.success === false) {
+        throw new Error(data.message || "Request failed.");
+    }
+
+    return data;
+}
+
+
+/* STUDENT REGISTRATION */
+
+document.getElementById("studentForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    try {
+
+        const data = await api("/student/register", {
+            method: "POST",
+            body: formData
+        });
+
+        message(
+            "studentMessage",
+            data.message || "Registration submitted successfully."
+        );
+
+        this.reset();
+
+    } catch(error) {
+
+        message("studentMessage", error.message, false);
+
+    }
+
+});
+
+
+/* PARENT REGISTRATION */
+
+document.getElementById("parentForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const body = Object.fromEntries(new FormData(this));
+
+    try {
+
+        const data = await api("/parent/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body)
+        });
+
+        message(
+            "parentMessage",
+            data.message || "Parent registered successfully."
+        );
+
+        this.reset();
+
+    } catch(error) {
+
+        message("parentMessage", error.message, false);
+
+    }
+
+});
+
+
+/* REGISTRATION STATUS */
+
+document.getElementById("statusForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const reg = new FormData(this).get("reg");
+
+    try {
+
+        const data = await api(
+            "/status?reg=" + encodeURIComponent(reg)
+        );
+
+        message(
+            "statusMessage",
+            data.message || JSON.stringify(data)
+        );
+
+    } catch(error) {
+
+        message("statusMessage", error.message, false);
+
+    }
+
+});
+
+
+/* SCHOOL REGISTRATION */
+
+document.getElementById("schoolForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const body = Object.fromEntries(new FormData(this));
+
+    try {
+
+        const data = await api("/school/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body)
+        });
+
+        if (data.token) {
+            adminToken = data.token;
+            localStorage.setItem("schoolreg_admin_token", adminToken);
+            showPage("dashboard");
+            loadDashboard();
+        } else {
+            message(
+                "schoolMessage",
+                data.message || "School registered. Please log in."
+            );
+        }
+
+    } catch(error) {
+
+        message("schoolMessage", error.message, false);
+
+    }
+
+});
+
+
+/* ADMIN LOGIN */
+
+document.getElementById("adminLoginForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const body = Object.fromEntries(new FormData(this));
+
+    try {
+
+        const data = await api("/admin/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body)
+        });
+
+        adminToken = data.token;
+
+        if (!adminToken) {
+            throw new Error("The server did not return an admin token.");
+        }
+
+        localStorage.setItem("schoolreg_admin_token", adminToken);
+
+        showPage("dashboard");
+        loadDashboard();
+
+    } catch(error) {
+
+        message("adminMessage", error.message, false);
+
+    }
+
+});
+
+
+/* ADMIN DASHBOARD */
+
+async function loadDashboard() {
+
+    try {
+
+        const data = await api("/admin/summary");
+
+        document.getElementById("studentCount").textContent =
+            data.students ?? 0;
+
+        document.getElementById("parentCount").textContent =
+            data.parents ?? 0;
+
+        document.getElementById("teacherCount").textContent =
+            data.teachers ?? 0;
+
+        document.getElementById("attendanceCount").textContent =
+            data.attendance ?? 0;
+
+    } catch(error) {
+
+        console.error(error);
+
+    }
+
+}
+
+
+/* ADMIN RECORDS */
+
+async function loadRecords(type) {
+
+    const output = document.getElementById("recordsOutput");
+
+    output.textContent = "Loading records...";
+
+    try {
+
+        const data = await api("/admin/" + type);
+
+        const records = data.records ||
+                        data.students ||
+                        data.parents ||
+                        data.teachers ||
+                        data.attendance ||
+                        data.results ||
+                        data.guidance ||
+                        [];
+
+        if (!Array.isArray(records) || records.length === 0) {
+            output.textContent = "No records available.";
+            return;
+        }
+
+        const table = document.createElement("table");
+        const head = document.createElement("tr");
+
+        const columns = Object.keys(records[0]);
+
+        columns.forEach(column => {
+            const th = document.createElement("th");
+            th.textContent = column;
+            head.appendChild(th);
+        });
+
+        table.appendChild(head);
+
+        records.forEach(record => {
+
+            const row = document.createElement("tr");
+
+            columns.forEach(column => {
+
+                const td = document.createElement("td");
+                td.textContent = record[column] ?? "";
+                row.appendChild(td);
+
+            });
+
+            table.appendChild(row);
+
+        })
