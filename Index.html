@@ -972,3 +972,876 @@ footer {
             </label>
 
             <button class="pri
+        </label>
+
+        <button class="primary-btn form-btn" type="submit">
+            Save Examination Result
+        </button>
+
+    </form>
+
+    <h3 style="margin-top:25px">Saved Examination Results</h3>
+
+    <button class="primary-btn" onclick="loadAdminList('results')">
+        Refresh Results
+    </button>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Student Number</th>
+                    <th>Subject</th>
+                    <th>Term</th>
+                    <th>Session</th>
+                    <th>Score</th>
+                </tr>
+            </thead>
+            <tbody id="resultRows"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- GUIDANCE AND DISCIPLINARY RECORDS -->
+
+<div id="adminGuidance" class="adminTab card hidden">
+
+    <h3>Student Guidance and Disciplinary Records</h3>
+
+    <div id="guidanceMsg" class="notice"></div>
+
+    <form id="guidanceForm">
+
+        <label>Student Registration Number
+            <input name="regNo" required>
+        </label>
+
+        <label>Report Type
+            <select name="type" required>
+                <option value="">Select Type</option>
+                <option>Guidance</option>
+                <option>Disciplinary Report</option>
+                <option>Parent Meeting</option>
+                <option>General Observation</option>
+            </select>
+        </label>
+
+        <label>Report Details
+            <textarea name="details" required></textarea>
+        </label>
+
+        <button class="primary-btn form-btn" type="submit">
+            Save Report
+        </button>
+
+    </form>
+
+    <h3 style="margin-top:25px">Previous Reports</h3>
+
+    <button class="primary-btn" onclick="loadAdminList('guidance')">
+        Refresh Reports
+    </button>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Student Number</th>
+                    <th>Type</th>
+                    <th>Details</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody id="guidanceRows"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<button class="danger-btn" onclick="adminLogout()">
+    Logout Administrator
+</button>
+
+</section>
+
+<!-- TEACHER LOGIN -->
+
+<section id="teacherLogin" class="section">
+
+    <h2 class="section-title">Teacher Login</h2>
+
+    <div class="card">
+
+        <div id="teacherLoginMsg" class="notice"></div>
+
+        <form id="teacherLoginForm">
+
+            <label>Username
+                <input name="username" required>
+            </label>
+
+            <label>Password
+                <input name="password" type="password" required>
+            </label>
+
+            <button class="primary-btn form-btn" type="submit">
+                Teacher Sign In
+            </button>
+
+        </form>
+
+    </div>
+
+</section>
+
+<!-- TEACHER DASHBOARD -->
+
+<section id="teacherDashboard">
+
+    <h2 class="section-title">Teacher Dashboard</h2>
+
+    <div class="card">
+        <h3 id="teacherHeading">Welcome, Teacher</h3>
+        <p>Manage your attendance and assigned activities.</p>
+    </div>
+
+    <div class="card">
+
+        <h3>Submit Your Attendance</h3>
+
+        <div id="teacherAttendanceMsg" class="notice"></div>
+
+        <form id="teacherAttendanceForm">
+
+            <label>Attendance Status
+                <select name="status" required>
+                    <option value="">Select Status</option>
+                    <option>Present</option>
+                    <option>Absent</option>
+                    <option>Late</option>
+                    <option>On Leave</option>
+                </select>
+            </label>
+
+            <button class="primary-btn form-btn" type="submit">
+                Submit Attendance
+            </button>
+
+        </form>
+
+    </div>
+
+    <button class="danger-btn" onclick="teacherLogout()">
+        Logout Teacher
+    </button>
+
+</section>
+
+</main>
+
+<footer>
+    <p>School Registration &copy; 2026</p>
+    <p>School Management Portal</p>
+</footer>
+
+<script>
+
+// CLOUDFLARE BACKEND CONNECTION
+
+const API_URL = "YOUR_CLOUDFLARE_WORKER_URL";
+
+let adminToken = localStorage.getItem("schoolreg_admin_token") || "";
+let teacherToken = localStorage.getItem("schoolreg_teacher_token") || "";
+
+// GENERAL HELPERS
+
+function showMessage(id, message, type = "success") {
+
+    const box = document.getElementById(id);
+
+    if (!box) return;
+
+    box.textContent = message;
+    box.className = "notice show " + type;
+
+}
+
+function hideMessage(id) {
+
+    const box = document.getElementById(id);
+
+    if (box) {
+        box.className = "notice";
+        box.textContent = "";
+    }
+
+}
+
+async function api(path, options = {}) {
+
+    const headers = {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+    };
+
+    return fetch(API_URL + path, {
+        ...options,
+        headers
+    });
+
+}
+
+function formDataObject(form) {
+
+    return Object.fromEntries(new FormData(form).entries());
+
+}
+
+// NAVIGATION
+
+function showSection(id, button) {
+
+    document.querySelectorAll(".section").forEach(section => {
+        section.classList.remove("active");
+    });
+
+    const target = document.getElementById(id);
+
+    if (target) target.classList.add("active");
+
+    document.getElementById("dashboard").style.display = "none";
+    document.getElementById("teacherDashboard").style.display = "none";
+
+    document.querySelectorAll("#mainNav button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    if (button) button.classList.add("active");
+
+    window.scrollTo(0, 0);
+
+}
+
+// PHOTO PREVIEW
+
+document.getElementById("studentPhoto").addEventListener("change", function() {
+
+    const file = this.files[0];
+
+    const preview = document.getElementById("photoPreview");
+
+    if (!file) {
+        preview.style.display = "none";
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+
+        alert("Photograph must not exceed 5 MB.");
+
+        this.value = "";
+        preview.style.display = "none";
+
+        return;
+    }
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+
+        alert("Please select a JPG, PNG or WEBP photograph.");
+
+        this.value = "";
+        preview.style.display = "none";
+
+        return;
+    }
+
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+
+});
+
+// STUDENT REGISTRATION
+
+document.getElementById("studentForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("studentMsg");
+
+    try {
+
+        const data = formDataObject(this);
+
+        const photo = document.getElementById("studentPhoto").files[0];
+
+        if (!photo) {
+            showMessage("studentMsg", "Please select a student photograph.", "error");
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = async function() {
+
+            data.studentPhoto = reader.result;
+
+            try {
+
+                const response = await api("/register", {
+                    method: "POST",
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || "Registration failed.");
+                }
+
+                showMessage(
+                    "studentMsg",
+                    "Registration successful! Registration Number: " +
+                    (result.regNo || result.registrationNumber || "Please check your status.")
+                );
+
+                document.getElementById("studentForm").reset();
+
+                document.getElementById("photoPreview").style.display = "none";
+
+            } catch(error) {
+
+                showMessage("studentMsg", error.message, "error");
+
+            }
+
+        };
+
+        reader.readAsDataURL(photo);
+
+    } catch(error) {
+
+        showMessage("studentMsg", error.message, "error");
+
+    }
+
+});
+
+// PARENT REGISTRATION
+
+document.getElementById("parentForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("parentMsg");
+
+    try {
+
+        const response = await api("/parent/register", {
+            method: "POST",
+            body: JSON.stringify(formDataObject(this))
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Parent registration failed.");
+        }
+
+        showMessage("parentMsg", result.message || "Parent registration successful.");
+
+        this.reset();
+
+    } catch(error) {
+
+        showMessage("parentMsg", error.message, "error");
+
+    }
+
+});
+
+// CHECK REGISTRATION STATUS
+
+document.getElementById("statusForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("statusMsg");
+
+    try {
+
+        const regNo = this.elements.regNo.value.trim();
+
+        const response = await api("/status?reg=" + encodeURIComponent(regNo));
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Registration not found.");
+        }
+
+        showMessage(
+            "statusMsg",
+            "Registration information: " + JSON.stringify(result)
+        );
+
+    } catch(error) {
+
+        showMessage("statusMsg", error.message, "error");
+
+    }
+
+});
+
+// ADMIN REGISTRATION
+
+document.getElementById("schoolForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("schoolMsg");
+
+    try {
+
+        const response = await api("/school/register", {
+            method: "POST",
+            body: JSON.stringify(formDataObject(this))
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "School registration failed.");
+        }
+
+        showMessage("schoolMsg", result.message || "School registered successfully.");
+
+        this.reset();
+
+        setTimeout(() => showSection("adminLogin"), 1500);
+
+    } catch(error) {
+
+        showMessage("schoolMsg", error.message, "error");
+
+    }
+
+});
+
+// ADMIN LOGIN
+
+document.getElementById("adminLoginForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("adminMsg");
+
+    try {
+
+        const response = await api("/admin/login", {
+            method: "POST",
+            body: JSON.stringify(formDataObject(this))
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Administrator login failed.");
+        }
+
+        adminToken = result.token || "";
+
+        localStorage.setItem("schoolreg_admin_token", adminToken);
+
+        this.reset();
+
+        openAdminDashboard();
+
+    } catch(error) {
+
+        showMessage("adminMsg", error.message, "error");
+
+    }
+
+});
+
+// ADMIN DASHBOARD
+
+function openAdminDashboard() {
+
+    document.querySelectorAll(".section").forEach(section => {
+        section.classList.remove("active");
+    });
+
+    document.getElementById("teacherDashboard").style.display = "none";
+
+    document.getElementById("dashboard").style.display = "block";
+
+    loadStudents();
+
+    window.scrollTo(0, 0);
+
+}
+
+function adminTab(name, button) {
+
+    document.querySelectorAll(".adminTab").forEach(tab => {
+        tab.classList.add("hidden");
+    });
+
+    const target = document.getElementById(
+        "admin" + name.charAt(0).toUpperCase() + name.slice(1)
+    );
+
+    if (target) target.classList.remove("hidden");
+
+    document.querySelectorAll(".dashboard-nav button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    if (button) button.classList.add("active");
+
+}
+
+async function adminRequest(path, options = {}) {
+
+    return api(path, {
+        ...options,
+        headers: {
+            Authorization: "Bearer " + adminToken,
+            ...(options.headers || {})
+        }
+    });
+
+}
+
+// LOAD STUDENTS
+
+async function loadStudents() {
+
+    try {
+
+        const response = await adminRequest("/admin/students");
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || "Could not load students.");
+
+        const students = result.students || result.records || [];
+
+        document.getElementById("studentRows").innerHTML = students.map(student => `
+
+            <tr>
+                <td>${student.photo ? `<img src="${student.photo}" alt="Student">` : "No Photo"}</td>
+                <td>${escapeHTML(student.fullName || "")}</td>
+                <td>${escapeHTML(student.regNo || "")}</td>
+                <td>${escapeHTML(student.className || "")}</td>
+                <td><span class="badge">${escapeHTML(student.status || "Registered")}</span></td>
+                <td>
+                    <button class="small-btn success-btn"
+                    onclick="updateStudentStatus('${escapeJS(student.regNo)}','Approved')">
+                    Approve</button>
+                </td>
+            </tr>
+
+        `).join("");
+
+        document.getElementById("studentCount").textContent = students.length;
+
+    } catch(error) {
+
+        console.error(error);
+
+    }
+
+}
+
+// LOAD ADMIN RECORDS
+
+async function loadAdminList(type) {
+
+    const routes = {
+        parents: "/admin/parents",
+        teachers: "/admin/teachers",
+        attendance: "/admin/attendance",
+        results: "/admin/results",
+        guidance: "/admin/guidance"
+    };
+
+    const bodies = {
+        parents: "parentRows",
+        teachers: "teacherRows",
+        attendance: "attendanceRows",
+        results: "resultRows",
+        guidance: "guidanceRows"
+    };
+
+    try {
+
+        const response = await adminRequest(routes[type]);
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || "Could not load records.");
+
+        const records = result[type] || result.records || [];
+
+        const fields = {
+            parents: ["fullName", "phone", "studentRegNo", "relationship"],
+            teachers: ["fullName", "username", "startTime", "yearsAtSchool"],
+            attendance: ["teacherName", "date", "status"],
+            results: ["regNo", "subject", "term", "session", "score"],
+            guidance: ["regNo", "type", "details", "date"]
+        };
+
+        document.getElementById(bodies[type]).innerHTML = records.map(record => `
+            <tr>
+                ${fields[type].map(field => `
+                    <td>${escapeHTML(record[field] ?? "")}</td>
+                `).join("")}
+            </tr>
+        `).join("");
+
+        if (type === "parents") {
+            document.getElementById("parentCount").textContent = records.length;
+        }
+
+        if (type === "teachers") {
+            document.getElementById("teacherCount").textContent = records.length;
+        }
+
+        if (type === "attendance") {
+            document.getElementById("attendanceCount").textContent = records.length;
+        }
+
+        if (type === "results") {
+            document.getElementById("resultCount").textContent = records.length;
+        }
+
+        if (type === "guidance") {
+            document.getElementById("guidanceCount").textContent = records.length;
+        }
+
+    } catch(error) {
+
+        console.error(error);
+
+    }
+
+}
+
+// UPDATE STUDENT STATUS
+
+async function updateStudentStatus(regNo, status) {
+
+    try {
+
+        const response = await adminRequest("/admin/student/status", {
+            method: "POST",
+            body: JSON.stringify({ regNo, status })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || "Update failed.");
+
+        alert("Student status updated.");
+
+        loadStudents();
+
+    } catch(error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+// CREATE TEACHER
+
+document.getElementById("teacherCreateForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("teacherCreateMsg");
+
+    try {
+
+        const response = await adminRequest("/admin/teachers", {
+            method: "POST",
+            body: JSON.stringify(formDataObject(this))
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || "Teacher creation failed.");
+
+        showMessage("teacherCreateMsg", result.message || "Teacher account created.");
+
+        this.reset();
+
+        loadAdminList("teachers");
+
+    } catch(error) {
+
+        showMessage("teacherCreateMsg", error.message, "error");
+
+    }
+
+});
+
+// SAVE EXAMINATION RESULT
+
+document.getElementById("resultForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("resultMsg");
+
+    try {
+
+        const response = await adminRequest("/admin/results", {
+            method: "POST",
+            body: JSON.stringify(formDataObject(this))
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || "Could not save result.");
+
+        showMessage("resultMsg", result.message || "Result saved successfully.");
+
+        this.reset();
+
+        loadAdminList("results");
+
+    } catch(error) {
+
+        showMessage("resultMsg", error.message, "error");
+
+    }
+
+});
+
+// SAVE GUIDANCE REPORT
+
+document.getElementById("guidanceForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("guidanceMsg");
+
+    try {
+
+        const response = await adminRequest("/admin/guidance", {
+            method: "POST",
+            body: JSON.stringify(formDataObject(this))
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || "Could not save report.");
+
+        showMessage("guidanceMsg", result.message || "Report saved.");
+
+        this.reset();
+
+        loadAdminList("guidance");
+
+    } catch(error) {
+
+        showMessage("guidanceMsg", error.message, "error");
+
+    }
+
+});
+
+// TEACHER LOGIN
+
+document.getElementById("teacherLoginForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("teacherLoginMsg");
+
+    try {
+
+        const response = await api("/teacher/login", {
+            method: "POST",
+            body: JSON.stringify(formDataObject(this))
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || "Teacher login failed.");
+
+        teacherToken = result.token || "";
+
+        localStorage.setItem("schoolreg_teacher_token", teacherToken);
+
+        document.getElementById("teacherHeading").textContent =
+            "Welcome, " + (result.teacher?.fullName || result.fullName || "Teacher");
+
+        this.reset();
+
+        openTeacherDashboard();
+
+    } catch(error) {
+
+        showMessage("teacherLoginMsg", error.message, "error");
+
+    }
+
+});
+
+// TEACHER DASHBOARD
+
+function openTeacherDashboard() {
+
+    document.querySelectorAll(".section").forEach(section => {
+        section.classList.remove("active");
+    });
+
+    document.getElementById("dashboard").style.display = "none";
+
+    document.getElementById("teacherDashboard").style.display = "block";
+
+    window.scrollTo(0, 0);
+
+}
+
+document.getElementById("teacherAttendanceForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    hideMessage("teacherAttendanceMsg");
+
+    try {
+
+        const response = await api("/teacher/attendance", {
+            method: "POST",
+            headers: {
+                Authorization: "Bearer " + teacherToken
+            },
+            body: JSON.stringify(formDataObject(this))
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error || "Attendance submission failed.");
+
+        showMessage("teacherAttendanceMsg", result.message || "Attendance submitted.");
+
+        this.reset();
+
+    } catch(error) {
+
+        showMessage("teacherAttendanceMsg", error.message, "error");
+
+    }
+
+});
+
+// LOGOUT
+
+functio
