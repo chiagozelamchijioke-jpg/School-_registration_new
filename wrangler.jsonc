@@ -1,7 +1,15 @@
 {
   "name": "school-registration-new",
+  "main": "app.js",
   "compatibility_date": "2026-12-11",
   "assets": {
-    "directory": "./"
-  }
+    "directory": "./",
+    "binding": "ASSETS"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "SCHOOL_DATA",
+      "id": "YOUR_KV_NAMESPACE_ID"
+    }
+  ]
 }
