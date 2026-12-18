@@ -110,3 +110,204 @@ footer{background:var(--dark);color:#fff;text-align:center;padding:22px;margin-t
 <button onclick="loadRecords('guidance')">Guidance Reports</button>
 <button onclick="showFinance('fees')">Finance & Accounts</button>
 </div></div>
+<div id="financeArea" class="card hidden">
+<h2>Finance & Accounts</h2>
+<p class="notice">Record payments only after the school has confirmed that the money was received. The balance is calculated from the fee total minus recorded payments.</p>
+<div class="actions">
+<button type="button" onclick="showFinance('fees')">Fee Structure</button>
+<button type="button" onclick="showFinance('payment')">Record Student Payment</button>
+<button type="button" onclick="showFinance('debtors')">Debtors</button>
+<button type="button" onclick="showFinance('creditors')">Creditors</button>
+<button type="button" onclick="showFinance('expenses')">School Expenses</button>
+<button type="button" onclick="showFinance('reports')">Financial Summary</button>
+</div>
+
+<div id="financeFees" class="finance-panel">
+<h3>Set Fees for a Class</h3>
+<form id="feeForm">
+<label>Academic Session</label><input name="session" placeholder="2026/2027" required>
+<label>Class</label><select name="className" required><option value="">Select Class</option><option>Nursery 1</option><option>Nursery 2</option><option>Primary 1</option><option>Primary 2</option><option>Primary 3</option><option>Primary 4</option><option>Primary 5</option><option>Primary 6</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SS 1</option><option>SS 2</option><option>SS 3</option></select>
+<label>Tuition Fee (₦)</label><input name="tuition" type="number" min="0" step="0.01" value="0" required>
+<label>Examination Fee (₦)</label><input name="examination" type="number" min="0" step="0.01" value="0" required>
+<label>Development Levy (₦)</label><input name="development" type="number" min="0" step="0.01" value="0" required>
+<label>Sports Fee (₦)</label><input name="sports" type="number" min="0" step="0.01" value="0" required>
+<label>Other Fees / Description</label><input name="otherDescription" maxlength="100">
+<label>Other Fees (₦)</label><input name="other" type="number" min="0" step="0.01" value="0" required>
+<button type="submit">Save Class Fee Structure</button></form><div id="feeMessage" aria-live="polite"></div>
+</div>
+
+<div id="financePayment" class="finance-panel hidden">
+<h3>Record Student Payment</h3>
+<form id="paymentForm">
+<label>Student Registration Number</label><input name="reg" required>
+<label>Academic Session</label><input name="session" placeholder="2026/2027" required>
+<label>Amount Received (₦)</label><input name="amount" type="number" min="0.01" step="0.01" required>
+<label>Payment Method</label><select name="method" required><option value="">Select Method</option><option>Cash</option><option>Bank Transfer</option><option>POS</option><option>Other</option></select>
+<label>Payment Reference / Note</label><input name="reference" maxlength="120">
+<button type="submit">Save Payment & Generate Receipt</button></form><div id="paymentMessage" aria-live="polite"></div><div id="receiptOutput"></div>
+</div>
+
+<div id="financeDebtors" class="finance-panel hidden">
+<h3>Student Debtors / Outstanding Balances</h3>
+<p class="small">Shows students with unpaid or partially paid fees for the selected session.</p>
+<label>Academic Session</label><input id="debtorSession" placeholder="2026/2027">
+<button type="button" onclick="loadFinanceRecords('debtors')">Load Debtors</button><div id="debtorsOutput"></div>
+</div>
+
+<div id="financeCreditors" class="finance-panel hidden">
+<h3>Creditors — Money the School Owes</h3>
+<form id="creditorForm">
+<label>Creditor / Supplier Name</label><input name="name" maxlength="150" required>
+<label>Phone / Contact</label><input name="contact" maxlength="50">
+<label>Description</label><textarea name="description" maxlength="500" required></textarea>
+<label>Total Amount Owed (₦)</label><input name="amount" type="number" min="0.01" step="0.01" required>
+<label>Amount Already Paid (₦)</label><input name="paid" type="number" min="0" step="0.01" value="0" required>
+<button type="submit">Save Creditor</button></form><div id="creditorMessage" aria-live="polite"></div>
+<button type="button" onclick="loadFinanceRecords('creditors')">View Creditors</button><div id="creditorsOutput"></div>
+</div>
+
+<div id="financeExpenses" class="finance-panel hidden">
+<h3>Record School Expense</h3>
+<form id="expenseForm">
+<label>Expense Description</label><input name="description" maxlength="200" required>
+<label>Category</label><select name="category" required><option value="">Select Category</option><option>Utilities</option><option>Staff</option><option>Learning Materials</option><option>Repairs and Maintenance</option><option>Transport</option><option>Other</option></select>
+<label>Amount (₦)</label><input name="amount" type="number" min="0.01" step="0.01" required>
+<label>Date</label><input name="date" type="date" required>
+<button type="submit">Save Expense</button></form><div id="expenseMessage" aria-live="polite"></div>
+<button type="button" onclick="loadFinanceRecords('expenses')">View Expenses</button><div id="expensesOutput"></div>
+</div>
+
+<div id="financeReports" class="finance-panel hidden">
+<h3>Financial Summary</h3>
+<label>Academic Session</label><input id="reportSession" placeholder="2026/2027">
+<button type="button" onclick="loadFinanceRecords('summary')">Generate Summary</button><div id="financeSummaryOutput"></div>
+</div>
+</div>
+
+<div class="card"><h2>Register Teacher</h2><form id="teacherForm">
+<label>Teacher Full Name</label><input name="fullName" maxlength="120" required>
+<label>Username</label><input name="username" maxlength="50" required>
+<label>Password (at least 8 characters)</label><input name="password" type="password" minlength="8" required>
+<label>Subject</label><input name="subject" maxlength="100>
+<label>Years at School</label><input name="yearsAtSchool" type="number" min="0" max="60">
+<label>Start Time</label><input name="startTime" type="time">
+<button type="submit">Create Teacher Account</button></form><div id="teacherMessage" aria-live="polite"></div></div>
+
+<div class="card"><h2>Save Examination Result</h2><form id="resultForm">
+<label>Student Registration Number</label><input name="reg" required>
+<label>Subject</label><input name="subject" maxlength="100" required>
+<label>Examination</label><input name="exam" maxlength="100" required>
+<label>Score (0–100)</label><input name="score" type="number" min="0" max="100" required>
+<button type="submit">Save Result</button></form><div id="resultMessage" aria-live="polite"></div></div>
+
+<div class="card"><h2>Guidance / Disciplinary Report</h2><form id="guidanceForm">
+<label>Student Registration Number</label><input name="reg" required>
+<label>Report Details</label><textarea name="details" maxlength="2000" required></textarea>
+<button type="submit">Save Report</button></form><div id="guidanceMessage" aria-live="polite"></div></div>
+
+<div class="card"><h2>Records</h2><div id="recordsOutput">Choose a records button above.</div></div>
+</section>
+
+<section id="teacher" class="page hidden"><div class="card"><h2>Teacher Login</h2><form id="teacherLoginForm">
+<label>Username</label><input name="username" required>
+<label>Password</label><input name="password" type="password" required>
+<button type="submit">Teacher Login</button></form><div id="teacherLoginMessage" aria-live="polite"></div></div></section>
+
+<section id="teacherDashboard" class="page hidden">
+<div class="card"><h2>Teacher Dashboard</h2><p id="teacherWelcome">Welcome, Teacher.</p><button onclick="teacherLogout()">Logout</button></div>
+<div class="card"><h2>My Attendance</h2><form id="attendanceForm">
+<label>Attendance Status</label><select name="status" required><option>Present</option><option>Absent</option><option>Late</option><option>On Leave</option></select>
+<button type="submit">Submit Attendance</button></form><div id="attendanceMessage" aria-live="polite"></div></div>
+</section>
+</main>
+
+<footer><p>School Registration Website</p><p>School Management and Administration System</p><p>© 2026 All Rights Reserved.</p></footer>
+
+<script>
+"use strict";
+const API_URL = "https://school-registration-new.chiagozelamchijioke.workers.dev";
+let adminToken = localStorage.getItem("schoolreg_admin_token") || "";
+let teacherToken = localStorage.getItem("schoolreg_teacher_token") || "";
+
+function showPage(id){
+ document.querySelectorAll(".page").forEach(s=>s.classList.add("hidden"));
+ const page=document.getElementById(id);
+ if(page) page.classList.remove("hidden");
+ window.scrollTo(0,0);
+}
+function message(id,text,ok=true){
+ const el=document.getElementById(id);
+ if(!el)return;
+ el.replaceChildren();
+ const box=document.createElement("div");
+ box.className="message "+(ok?"success":"error");
+ box.textContent=text;
+ el.appendChild(box);
+}
+async function api(path,options={},token=adminToken){
+ const headers={...(options.headers||{})};
+ if(token) headers.Authorization="Bearer "+token;
+ const response=await fetch(API_URL+path,{...options,headers});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data.success===false)
+ throw new Error(data.message||"Request failed. Check your internet connection and Worker deployment.");
+ return data;
+}
+function formObject(form){return Object.fromEntries(new FormData(form));}
+
+document.getElementById("studentForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const btn=this.querySelector("button[type=submit]");
+ btn.disabled=true;
+ try{
+ const d=await api("/student/register",{method:"POST",body:new FormData(this)});
+ message("studentMessage",(d.message||"Registration successful.")+" Your registration number is: "+d.registrationNumber);
+ this.reset();
+ }catch(err){message("studentMessage",err.message,false);}
+ finally{btn.disabled=false;}
+});
+
+document.getElementById("parentForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ try{
+ const d=await api("/parent/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(formObject(this))});
+ message("parentMessage",d.message);
+ this.reset();
+ }catch(err){message("parentMessage",err.message,false);}
+});
+
+document.getElementById("statusForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const reg=new FormData(this).get("reg").trim();
+ try{
+ const d=await api("/status?reg="+encodeURIComponent(reg),{},"");
+ const s=d.student;
+ message("statusMessage",`${s.fullName} | ${s.schoolName} | ${s.className} | Status: ${s.status}`);
+ }catch(err){message("statusMessage",err.message,false);}
+});
+
+document.getElementById("schoolForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ try{
+ const d=await api("/school/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(formObject(this))},"");
+ adminToken=d.token;
+ localStorage.setItem("schoolreg_admin_token",adminToken);
+ document.getElementById("schoolWelcome").textContent="Welcome, "+d.school.adminName+" — "+d.school.schoolName;
+ this.reset();
+ showPage("dashboard");
+ await loadDashboard();
+ }catch(err){message("schoolMessage",err.message,false);}
+});
+
+document.getElementById("adminLoginForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ try{
+ const d=await api("/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(formObject(this))},"");
+ adminToken=d.token;
+ localStorage.setItem("schoolreg_admin_token",adminToken);
+ document.getElementById("schoolWelcome").textContent="Welcome, "+d.school.adminName+" — "+d.school.schoolName;
+ this.reset();
+ showPage("dashboard");
+ await loadDashboard();
+ }catch(err){message("adminMessage",err.message,false);}
+});
