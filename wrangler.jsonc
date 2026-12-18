@@ -1,15 +1,14 @@
 {
-  "name": "school-registration-new",
-  "main": "app.js",
-  "compatibility_date": "2026-12-11",
-  "assets": {
-    "directory": "./",
-    "binding": "ASSETS"
-  },
-  "kv_namespaces": [
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "school-registration-backend",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-18",
+  "d1_databases": [
     {
-      "binding": "SCHOOL_DATA",
-      "id": "YOUR_KV_NAMESPACE_ID"
+      "binding": "DB",
+      "database_name": "school-registration-db",
+      "database_id": "PASTE_YOUR_DATABASE_ID_HERE"
     }
   ]
 }
+
