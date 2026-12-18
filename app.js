@@ -283,3 +283,254 @@ async function adminLogin(request, env) {
     }
   });
    }
+async function registerStudent(request, env) {
+  const data = await request.json();
+
+  if (
+    !data.fullName ||
+    !data.schoolName ||
+    !data.className
+  ) {
+    return json({
+      success: false,
+      message: "Complete the required student information."
+    }, 400);
+  }
+
+  if (data.studentPhoto && (
+    typeof data.studentPhoto !== "string" ||
+    data.studentPhoto.length > 200000
+  )) {
+    return json({
+      success: false,
+      message: "Student photo is too large."
+    }, 400);
+  }
+
+  const registrationNumber = makeRegNumber();
+
+  const student = {
+    id: makeId(),
+    registrationNumber,
+    fullName: data.fullName,
+    age: data.age || "",
+    gender: data.gender || "",
+    formerSchool: data.formerSchool || "",
+    className: data.className,
+    schoolName: data.schoolName,
+    phone: data.phone || "",
+    studentPhoto: data.studentPhoto || "",
+    createdAt: new Date().toISOString()
+  };
+
+  await saveData(
+    env,
+    "student:" + registrationNumber,
+    student
+  );
+
+  return json({
+    success: true,
+    message: "Student registered successfully.",
+    registrationNumber
+  });
+}
+
+async function registerParent(request, env) {
+  const user = await authenticate(request, env);
+
+  if (!user || user.role !== "admin") {
+    return json({
+      success: false,
+      message: "Administrator access required."
+    }, 401);
+  }
+
+  const data = await request.json();
+
+  if (!data.fullName || !data.phone) {
+    return json({
+      success: false,
+      message: "Parent name and phone are required."
+    }, 400);
+  }
+
+  const parent = {
+    id: makeId(),
+    schoolId: user.schoolId,
+    fullName: data.fullName,
+    phone: data.phone,
+    homeAddress: data.homeAddress || "",
+    relationship: data.relationship || "",
+    email: data.email || "",
+    createdAt: new Date().toISOString()
+  };
+
+  await saveData(
+    env,
+    "parent:" + parent.id,
+    parent
+  );
+
+  return json({
+    success: true,
+    message: "Parent record saved successfully.",
+    parent
+  });
+}
+
+async function createTeacher(request, env) {
+  const user = await requireAdmin(request, env);
+
+  if (!user) {
+    return json({
+      success: false,
+      message: "Administrator access required."
+    }, 401);
+  }
+
+  const data = await request.json();
+
+  if (!data.fullName || !data.username || !data.password) {
+    return json({
+      success: false,
+      message: "Complete all teacher details."
+    }, 400);
+  }
+
+  if (data.password.length < 8) {
+    return json({
+      success: false,
+      message: "Password must contain at least 8 characters."
+    }, 400);
+  }
+
+  const username = data.username.trim().toLowerCase();
+
+  if (await getData(env, "teacheruser:" + username)) {
+    return json({
+      success: false,
+      message: "Teacher username already exists."
+    }, 409);
+  }
+
+  const teacher = {
+    id: makeId(),
+    schoolId: user.schoolId,
+    fullName: data.fullName,
+    username,
+    password: await hashPassword(data.password),
+    subject: data.subject || "",
+    yearsAtSchool: data.yearsAtSchool || "",
+    startTime: data.startTime || "",
+    role: "teacher",
+    createdAt: new Date().toISOString()
+  };
+
+  await saveData(
+    env,
+    "teacher:" + teacher.id,
+    teacher
+  );
+
+  await saveData(
+    env,
+    "teacheruser:" + username,
+    {
+      id: teacher.id,
+      schoolId: user.schoolId
+    }
+  );
+
+  return json({
+    success: true,
+    message: "Teacher created successfully."
+  });
+}
+
+async function teacherLogin(request, env) {
+  const data = await request.json();
+
+  if (!data.username || !data.password) {
+    return json({
+      success: false,
+      message: "Enter teacher username and password."
+    }, 400);
+  }
+
+  const username = data.username.trim().toLowerCase();
+
+  const account = await getData(
+    env,
+    "teacheruser:" + username
+  );
+
+  if (!account) {
+    return json({
+      success: false,
+      message: "Invalid teacher login details."
+    }, 401);
+  }
+
+  const teacher = await getData(
+    env,
+    "teacher:" + account.id
+  );
+
+  if (
+    !teacher ||
+    !(await verifyPassword(data.password, teacher.password))
+  ) {
+    return json({
+      success: false,
+      message: "Invalid teacher login details."
+    }, 401);
+  }
+
+  const token = await createToken(env, teacher);
+
+  return json({
+    success: true,
+    message: "Teacher login successful.",
+    token,
+    teacher: {
+      id: teacher.id,
+      fullName: teacher.fullName,
+      subject: teacher.subject
+    }
+  });
+}
+
+async function checkStudentStatus(request, env) {
+  const url = new URL(request.url);
+  const reg = url.searchParams.get("reg");
+
+  if (!reg) {
+    return json({
+      success: false,
+      message: "Enter your registration number."
+    }, 400);
+  }
+
+  const student = await getData(
+    env,
+    "student:" + reg
+  );
+
+  if (!student) {
+    return json({
+      success: false,
+      message: "Registration number not found."
+    }, 404);
+  }
+
+  return json({
+    success: true,
+    student: {
+      registrationNumber: student.registrationNumber,
+      fullName: student.fullName,
+      schoolName: student.schoolName,
+      className: student.className
+    }
+  });
+  }
