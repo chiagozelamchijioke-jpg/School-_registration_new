@@ -311,3 +311,258 @@ document.getElementById("adminLoginForm").addEventListener("submit",async functi
  await loadDashboard();
  }catch(err){message("adminMessage",err.message,false);}
 });
+async function loadDashboard(){
+ try{
+ const d=await api("/admin/summary");
+ document.getElementById("studentCount").textContent=d.students;
+ document.getElementById("parentCount").textContent=d.parents;
+ document.getElementById("teacherCount").textContent=d.teachers;
+ document.getElementById("attendanceCount").textContent=d.attendance;
+ }catch(err){
+ message("adminMessage",err.message,false);
+ if(err.message.toLowerCase().includes("login"))adminLogout(false);
+ }
+}
+
+async function loadRecords(type){
+ const out=document.getElementById("recordsOutput");
+ out.textContent="Loading records...";
+ try{
+ const d=await api("/admin/"+type);
+ const rows=d.records||[];
+ if(!rows.length){out.textContent="No records available.";return;}
+ const table=document.createElement("table");
+ const wrap=document.createElement("div");
+ wrap.className="table-wrap";
+ const cols=Object.keys(rows[0]).filter(k=>!["schoolId","id","photo","password"].includes(k));
+ const head=document.createElement("tr");
+ cols.forEach(c=>{
+ const th=document.createElement("th");
+ th.textContent=c;
+ head.appendChild(th);
+ });
+ table.appendChild(head);
+ rows.forEach(r=>{
+ const tr=document.createElement("tr");
+ cols.forEach(c=>{
+ const td=document.createElement("td");
+ td.textContent=(r[c]===undefined||r[c]===null)?"":String(r[c]);
+ tr.appendChild(td);
+ });
+ table.appendChild(tr);
+ });
+ wrap.appendChild(table);
+ out.replaceChildren(wrap);
+ }catch(err){out.textContent=err.message;}
+}
+
+function showFinance(which){
+ document.getElementById("financeArea").classList.remove("hidden");
+ document.querySelectorAll(".finance-panel").forEach(x=>x.classList.add("hidden"));
+ const panel=document.getElementById("finance"+which.charAt(0).toUpperCase()+which.slice(1));
+ if(panel)panel.classList.remove("hidden");
+ document.getElementById("financeArea").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function naira(value){
+ return "₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+async function financePost(path,form,messageId){
+ try{
+ const d=await api(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(formObject(form))});
+ message(messageId,d.message||"Saved successfully.");
+ return d;
+ }catch(err){
+ message(messageId,err.message,false);
+ return null;
+ }
+}
+
+document.getElementById("feeForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const d=await financePost("/admin/finance/fees",this,"feeMessage");
+ if(d)this.reset();
+});
+
+document.getElementById("paymentForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const d=await financePost("/admin/finance/payments",this,"paymentMessage");
+ if(d){
+ const r=d.receipt||{};
+ const box=document.getElementById("receiptOutput");
+ box.innerHTML="";
+ const receipt=document.createElement("div");
+ receipt.className="notice";
+ const lines=[
+ "SCHOOL PAYMENT RECEIPT",
+ "Receipt No: "+(r.receiptNumber||"Pending"),
+ "Student: "+(r.studentName||""),
+ "Registration No: "+(r.reg||new FormData(this).get("reg")),
+ "Amount Paid: "+naira(r.amount||new FormData(this).get("amount")),
+ "Total Fees: "+naira(r.totalFees),
+ "Total Paid: "+naira(r.totalPaid),
+ "Balance: "+naira(r.balance),
+ "Date: "+(r.date||new Date().toLocaleDateString())
+ ];
+ lines.forEach(t=>{
+ const p=document.createElement("p");
+ p.textContent=t;
+ receipt.appendChild(p);
+ });
+ const print=document.createElement("button");
+ print.textContent="Print Receipt";
+ print.onclick=()=>window.print();
+ receipt.appendChild(print);
+ box.appendChild(receipt);
+ this.reset();
+ }
+});
+
+document.getElementById("creditorForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const d=await financePost("/admin/finance/creditors",this,"creditorMessage");
+ if(d)this.reset();
+});
+
+document.getElementById("expenseForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const d=await financePost("/admin/finance/expenses",this,"expenseMessage");
+ if(d)this.reset();
+});
+
+async function loadFinanceRecords(kind){
+ const ids={
+ debtors:"debtorsOutput",
+ creditors:"creditorsOutput",
+ expenses:"expensesOutput",
+ summary:"financeSummaryOutput"
+ };
+ const out=document.getElementById(ids[kind]);
+ out.textContent="Loading...";
+ try{
+ let path="/admin/finance/"+kind;
+ if(kind==="debtors")path+="?session="+encodeURIComponent(document.getElementById("debtorSession").value.trim());
+ if(kind==="summary")path+="?session="+encodeURIComponent(document.getElementById("reportSession").value.trim());
+ const d=await api(path);
+ const rows=d.records||[];
+
+ if(kind==="summary"){
+ const box=document.createElement("div");
+ box.className="grid";
+ [["Payments Received",naira(d.totalPayments)],["Outstanding Debts",naira(d.outstanding)],["Creditors Balance",naira(d.creditorsBalance)],["Expenses",naira(d.totalExpenses)]].forEach(([label,value])=>{
+ const card=document.createElement("div");
+ card.className="stat";
+ const h=document.createElement("h3");
+ h.textContent=value;
+ const p=document.createElement("p");
+ p.textContent=label;
+ card.append(h,p);
+ box.appendChild(card);
+ });
+ out.replaceChildren(box);
+ return;
+ }
+
+ if(!rows.length){out.textContent="No records found.";return;}
+ const table=document.createElement("table");
+ const wrap=document.createElement("div");
+ wrap.className="table-wrap";
+ const cols=Object.keys(rows[0]).filter(k=>!["id","schoolId"].includes(k));
+ const head=document.createElement("tr");
+ cols.forEach(c=>{
+ const th=document.createElement("th");
+ th.textContent=c;
+ head.appendChild(th);
+ });
+ table.appendChild(head);
+ rows.forEach(row=>{
+ const tr=document.createElement("tr");
+ cols.forEach(c=>{
+ const td=document.createElement("td");
+ td.textContent=row[c]??"";
+ tr.appendChild(td);
+ });
+ table.appendChild(tr);
+ });
+ wrap.appendChild(table);
+ out.replaceChildren(wrap);
+ }catch(err){out.textContent=err.message;}
+}
+
+document.getElementById("teacherForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ try{
+ const d=await api("/admin/teachers/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(formObject(this))});
+ message("teacherMessage",d.message);
+ this.reset();
+ await loadDashboard();
+ }catch(err){message("teacherMessage",err.message,false);}
+});
+
+document.getElementById("resultForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const b=formObject(this);
+ b.score=Number(b.score);
+ try{
+ const d=await api("/admin/results/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+ message("resultMessage",d.message);
+ this.reset();
+ }catch(err){message("resultMessage",err.message,false);}
+});
+
+document.getElementById("guidanceForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ try{
+ const d=await api("/admin/guidance/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(formObject(this))});
+ message("guidanceMessage",d.message);
+ this.reset();
+ }catch(err){message("guidanceMessage",err.message,false);}
+});
+
+document.getElementById("teacherLoginForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ try{
+ const d=await api("/teacher/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(formObject(this))},"");
+ teacherToken=d.token;
+ localStorage.setItem("schoolreg_teacher_token",teacherToken);
+ document.getElementById("teacherWelcome").textContent="Welcome, "+d.teacher.fullName+" — "+d.teacher.schoolName;
+ this.reset();
+ showPage("teacherDashboard");
+ }catch(err){message("teacherLoginMessage",err.message,false);}
+});
+
+document.getElementById("attendanceForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ try{
+ const d=await api("/teacher/attendance",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(formObject(this))},teacherToken);
+ message("attendanceMessage",d.message);
+ this.reset();
+ }catch(err){message("attendanceMessage",err.message,false);}
+});
+
+async function adminLogout(show=true){
+ try{if(adminToken)await api("/admin/logout",{method:"POST"},adminToken);}catch(e){}
+ adminToken="";
+ localStorage.removeItem("schoolreg_admin_token");
+ if(show)showPage("school");
+}
+
+async function teacherLogout(){
+ try{if(teacherToken)await api("/teacher/logout",{method:"POST"},teacherToken);}catch(e){}
+ teacherToken="";
+ localStorage.removeItem("schoolreg_teacher_token");
+ showPage("teacher");
+}
+
+if(adminToken){
+ showPage("dashboard");
+ loadDashboard();
+}else if(teacherToken){
+ showPage("teacherDashboard");
+}else{
+ showPage("home");
+}
+</script>
+</body>
+</html>
