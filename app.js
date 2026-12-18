@@ -169,3 +169,117 @@ async function requireTeacher(request, env) {
 
   return user;
 }
+async function registerSchool(request, env) {
+  const data = await request.json();
+
+  if (!data.schoolName || !data.username || !data.password) {
+    return json({
+      success: false,
+      message: "Complete all required school details."
+    }, 400);
+  }
+
+  if (data.password.length < 8) {
+    return json({
+      success: false,
+      message: "Password must contain at least 8 characters."
+    }, 400);
+  }
+
+  const username = data.username.trim().toLowerCase();
+
+  if (await getData(env, "adminuser:" + username)) {
+    return json({
+      success: false,
+      message: "Username already exists."
+    }, 409);
+  }
+
+  const schoolId = makeId();
+
+  const admin = {
+    id: makeId(),
+    schoolId,
+    schoolName: data.schoolName.trim(),
+    username,
+    password: await hashPassword(data.password),
+    role: "admin",
+    createdAt: new Date().toISOString()
+  };
+
+  await saveData(env, "school:" + schoolId, {
+    id: schoolId,
+    schoolName: data.schoolName.trim(),
+    createdAt: new Date().toISOString()
+  });
+
+  await saveData(env, "admin:" + admin.id, admin);
+
+  await saveData(env, "adminuser:" + username, {
+    id: admin.id,
+    schoolId
+  });
+
+  const token = await createToken(env, admin);
+
+  return json({
+    success: true,
+    message: "School registered successfully.",
+    schoolId,
+    token,
+    admin: {
+      username,
+      schoolName: admin.schoolName
+    }
+  });
+}
+
+async function adminLogin(request, env) {
+  const data = await request.json();
+
+  if (!data.username || !data.password) {
+    return json({
+      success: false,
+      message: "Enter username and password."
+    }, 400);
+  }
+
+  const username = data.username.trim().toLowerCase();
+
+  const account = await getData(
+    env,
+    "adminuser:" + username
+  );
+
+  if (!account) {
+    return json({
+      success: false,
+      message: "Invalid login details."
+    }, 401);
+  }
+
+  const admin = await getData(
+    env,
+    "admin:" + account.id
+  );
+
+  if (!admin || !(await verifyPassword(data.password, admin.password))) {
+    return json({
+      success: false,
+      message: "Invalid login details."
+    }, 401);
+  }
+
+  const token = await createToken(env, admin);
+
+  return json({
+    success: true,
+    message: "Login successful.",
+    token,
+    admin: {
+      username: admin.username,
+      schoolName: admin.schoolName,
+      schoolId: admin.schoolId
+    }
+  });
+   }
