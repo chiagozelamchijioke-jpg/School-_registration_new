@@ -534,3 +534,240 @@ async function checkStudentStatus(request, env) {
     }
   });
   }
+async function submitAttendance(request, env) {
+  const user = await requireTeacher(request, env);
+
+  if (!user) {
+    return json({
+      success: false,
+      message: "Teacher login required."
+    }, 401);
+  }
+
+  const data = await request.json();
+
+  const allowedStatuses = [
+    "Present",
+    "Absent",
+    "Late",
+    "On Leave"
+  ];
+
+  if (!allowedStatuses.includes(data.status)) {
+    return json({
+      success: false,
+      message: "Invalid attendance status."
+    }, 400);
+  }
+
+  const attendance = {
+    id: makeId(),
+    schoolId: user.schoolId,
+    teacherId: user.userId,
+    status: data.status,
+    date: data.date || new Date().toISOString().slice(0, 10),
+    createdAt: new Date().toISOString()
+  };
+
+  await saveData(
+    env,
+    "attendance:" + attendance.id,
+    attendance
+  );
+
+  return json({
+    success: true,
+    message: "Attendance submitted successfully."
+  });
+}
+
+async function saveExaminationResult(request, env) {
+  const user = await requireAdmin(request, env);
+
+  if (!user) {
+    return json({
+      success: false,
+      message: "Administrator access required."
+    }, 401);
+  }
+
+  const data = await request.json();
+
+  if (
+    !data.registrationNumber ||
+    !data.subject ||
+    data.score === undefined
+  ) {
+    return json({
+      success: false,
+      message: "Complete examination result details."
+    }, 400);
+  }
+
+  const student = await getData(
+    env,
+    "student:" + data.registrationNumber
+  );
+
+  if (!student) {
+    return json({
+      success: false,
+      message: "Student not found."
+    }, 404);
+  }
+
+  const result = {
+    id: makeId(),
+    schoolId: user.schoolId,
+    registrationNumber: data.registrationNumber,
+    subject: data.subject,
+    score: data.score,
+    term: data.term || "",
+    session: data.session || "",
+    createdAt: new Date().toISOString()
+  };
+
+  await saveData(
+    env,
+    "result:" + result.id,
+    result
+  );
+
+  return json({
+    success: true,
+    message: "Examination result saved successfully."
+  });
+}
+
+async function getDashboard(request, env) {
+  const user = await requireAdmin(request, env);
+
+  if (!user) {
+    return json({
+      success: false,
+      message: "Administrator access required."
+    }, 401);
+  }
+
+  const [parents, teachers, students, attendance, results] =
+    await Promise.all([
+      listData(env, "parent:"),
+      listData(env, "teacher:"),
+      listData(env, "student:"),
+      listData(env, "attendance:"),
+      listData(env, "result:")
+    ]);
+
+  const schoolParents = parents.filter(
+    item => item.schoolId === user.schoolId
+  );
+
+  const schoolTeachers = teachers.filter(
+    item => item.schoolId === user.schoolId
+  );
+
+  const schoolAttendance = attendance.filter(
+    item => item.schoolId === user.schoolId
+  );
+
+  const schoolResults = results.filter(
+    item => item.schoolId === user.schoolId
+  );
+
+  return json({
+    success: true,
+    statistics: {
+      students: students.length,
+      parents: schoolParents.length,
+      teachers: schoolTeachers.length,
+      attendance: schoolAttendance.length,
+      results: schoolResults.length
+    },
+    parents: schoolParents,
+    teachers: schoolTeachers,
+    attendance: schoolAttendance,
+    results: schoolResults
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        headers: CORS_HEADERS
+      });
+    }
+
+    if (!env.SCHOOL_DATA) {
+      return json({
+        success: false,
+        message: "Cloudflare KV binding SCHOOL_DATA is missing."
+      }, 500);
+    }
+
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    try {
+      if (path === "/api/health") {
+        return json({
+          success: true,
+          message: "School Registration Backend Connected."
+        });
+      }
+
+      if (path === "/api/school/register" && request.method === "POST") {
+        return await registerSchool(request, env);
+      }
+
+      if (path === "/api/admin/login" && request.method === "POST") {
+        return await adminLogin(request, env);
+      }
+
+      if (path === "/api/student/register" && request.method === "POST") {
+        return await registerStudent(request, env);
+      }
+
+      if (path === "/api/parent/register" && request.method === "POST") {
+        return await registerParent(request, env);
+      }
+
+      if (path === "/api/teacher/create" && request.method === "POST") {
+        return await createTeacher(request, env);
+      }
+
+      if (path === "/api/teacher/login" && request.method === "POST") {
+        return await teacherLogin(request, env);
+      }
+
+      if (path === "/api/teacher/attendance" && request.method === "POST") {
+        return await submitAttendance(request, env);
+      }
+
+      if (path === "/api/student/status" && request.method === "GET") {
+        return await checkStudentStatus(request, env);
+      }
+
+      if (path === "/api/admin/result" && request.method === "POST") {
+        return await saveExaminationResult(request, env);
+      }
+
+      if (path === "/api/admin/dashboard" && request.method === "GET") {
+        return await getDashboard(request, env);
+      }
+
+      return json({
+        success: false,
+        message: "Requested API route not found."
+      }, 404);
+
+    } catch (error) {
+      console.error("School Registration Error:", error);
+
+      return json({
+        success: false,
+        message: "Something went wrong on the server."
+      }, 500);
+    }
+  }
+};
