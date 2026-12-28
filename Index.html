@@ -563,6 +563,107 @@ if(adminToken){
 }else{
  showPage("home");
 }
+
+/* =====================================
+   SCHOOL REGISTRATION FINANCE MANAGEMENT
+===================================== */
+
+async function financeRequest(path, data = null) {
+  const headers = {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer " + adminToken
+  };
+
+  const options = {
+    method: data ? "POST" : "GET",
+    headers
+  };
+
+  if (data) options.body = JSON.stringify(data);
+
+  const response = await fetch(API_URL + "/api/finance/" + path, options);
+  const result = await response.json();
+
+  if (!response.ok || result.success === false) {
+    throw new Error(result.message || "Finance request failed");
+  }
+
+  return result;
+}
+
+async function saveFinanceForm(formId, endpoint, fields) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+
+  form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const data = {};
+    fields.forEach(field => {
+      const input = form.elements[field];
+      if (input) data[field] = input.value.trim();
+    });
+
+    try {
+      await financeRequest(endpoint, data);
+      alert("Finance record saved successfully.");
+      form.reset();
+      if (typeof loadFinanceRecords === "function") {
+        await loadFinanceRecords();
+      }
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+}
+
+saveFinanceForm("feeForm", "fee", [
+  "session", "className", "tuition", "examination",
+  "development", "sports", "otherDescription", "other"
+]);
+
+saveFinanceForm("paymentForm", "payment", [
+  "reg", "session", "amount", "method", "reference"
+]);
+
+saveFinanceForm("creditorForm", "creditor", [
+  "name", "contact", "description", "amount", "paid"
+]);
+
+saveFinanceForm("expenseForm", "expense", [
+  "description", "category", "amount", "date"
+]);
+
+async function loadFinanceRecords() {
+  try {
+    const result = await financeRequest("records");
+    const records = result.records || {};
+
+    const debtors = document.getElementById("debtorsList");
+    const creditors = document.getElementById("creditorsList");
+    const expenses = document.getElementById("expensesList");
+
+    if (debtors) {
+      debtors.innerHTML = (records.debtors || []).map(item =>
+        `<p>${item.studentName || item.regNo || "Student"} — Balance: ₦${Number(item.balance || 0).toLocaleString()}</p>`
+      ).join("") || "No debtor records found.";
+    }
+
+    if (creditors) {
+      creditors.innerHTML = (records.creditors || []).map(item =>
+        `<p>${item.name || "Creditor"} — Balance: ₦${Number((Number(item.amount || 0) - Number(item.paid || 0))).toLocaleString()}</p>`
+      ).join("") || "No creditor records found.";
+    }
+
+    if (expenses) {
+      expenses.innerHTML = (records.expenses || []).map(item =>
+        `<p>${item.description || "Expense"} — ₦${Number(item.amount || 0).toLocaleString()}</p>`
+      ).join("") || "No expenses found.";
+    }
+  } catch (error) {
+    console.error("Finance loading error:", error);
+  }
+  }
 </script>
 </body>
 </html>
