@@ -180,3 +180,153 @@ export default {
     }
   }
 };
+
+async function financeAdmin(request, env) {
+  const user = await requireAdmin(request, env);
+
+  if (!user) {
+    return json({
+      success: false,
+      message: "Administrator access required."
+    }, 401);
+  }
+
+  return user;
+}
+
+async function financeSave(request, env, type) {
+  const user = await financeAdmin(request, env);
+  if (user instanceof Response) return user;
+
+  const data = await request.json();
+  const id = makeId();
+
+  const record = {
+    ...data,
+    id,
+    schoolId: user.schoolId,
+    createdAt: new Date().toISOString()
+  };
+
+  if (type === "fee") {
+    const required = ["session", "className"];
+    if (required.some(k => !data[k])) {
+      return json({success:false,message:"Session and class are required."},400);
+    }
+
+    for (const k of ["tuition","examination","development","sports","other"]) {
+      if (!Number.isFinite(Number(data[k])) || Number(data[k]) < 0) {
+        return json({success:false,message:"Invalid fee amount."},400);
+      }
+      record[k] = Number(data[k]);
+    }
+
+    record.total = ["tuition","examination","development","sports","other"]
+      .reduce((sum,k)=>sum+record[k],0);
+
+    await saveData(env,
+      "fee:"+user.schoolId+":"+data.session+":"+encodeURIComponent(data.className),
+      record);
+  }
+
+  if (type === "payment") {
+    const student = await getData(env,"student:"+data.reg);
+
+    if (!student || student.schoolId !== user.schoolId) {
+      return json({success:false,message:"Student not found in your school."},404);
+    }
+
+    const amount = Number(data.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return json({success:false,message:"Invalid payment amount."},400);
+    }
+
+    record.registrationNumber = data.reg;
+    record.amount = amount;
+    record.session = data.session;
+    record.method = data.method || "";
+    record.reference = data.reference || "";
+    record.receiptNumber = "REC-"+Date.now();
+
+    await saveData(env,"payment:"+id,record);
+  }
+
+  if (type === "creditor") {
+    record.amount = Number(data.amount);
+    record.paid = Number(data.paid || 0);
+
+    if (!data.name || record.amount <= 0 ||
+        record.paid < 0 || record.paid > record.amount) {
+      return json({success:false,message:"Check creditor amounts and details."},400);
+    }
+
+    await saveData(env,"creditor:"+id,record);
+  }
+
+  if (type === "expense") {
+    record.amount = Number(data.amount);
+
+    if (!data.description || !data.category ||
+        !Number.isFinite(record.amount) || record.amount <= 0) {
+      return json({success:false,message:"Invalid expense details."},400);
+    }
+
+    await saveData(env,"expense:"+id,record);
+  }
+
+  return json({success:true,message:"Financial record saved successfully.",record});
+}
+
+async function financeRecords(request, env) {
+  const user = await financeAdmin(request,env);
+  if (user instanceof Response) return user;
+
+  const url = new URL(request.url);
+  const type = url.searchParams.get("type");
+  const session = url.searchParams.get("session") || "";
+
+  const [fees,payments,creditors,expenses,students] =
+    await Promise.all([
+      listData(env,"fee:"+user.schoolId+":"),
+      listData(env,"payment:"),
+      listData(env,"creditor:"),
+      listData(env,"expense:"),
+      listData(env,"student:")
+    ]);
+
+  const ownPayments = payments.filter(x=>x.schoolId===user.schoolId);
+  const ownCreditors = creditors.filter(x=>x.schoolId===user.schoolId);
+  const ownExpenses = expenses.filter(x=>x.schoolId===user.schoolId);
+  const ownStudents = students.filter(x=>x.schoolId===user.schoolId);
+
+  if (type==="debtors" || type==="summary") {
+    const balances = ownStudents.map(student=>{
+      const fee = fees.find(f=>
+        f.className===student.className && f.session===session
+      );
+      const paid = ownPayments
+        .filter(p=>p.registrationNumber===student.registrationNumber && p.session===session)
+        .reduce((sum,p)=>sum+Number(p.amount),0);
+
+      const total = fee ? Number(fee.total) : 0;
+
+      return {
+        registrationNumber:student.registrationNumber,
+        fullName:student.fullName,
+        className:student.className,
+        totalFees:total,
+        paid,
+        balance:Math.max(0,total-paid)
+      };
+    }).filter(x=>x.balance>0);
+
+    return json({success:true,records:balances});
+  }
+
+  if(type==="fees") return json({success:true,records:fees});
+  if(type==="payments") return json({success:true,records:ownPayments});
+  if(type==="creditors") return json({success:true,records:ownCreditors});
+  if(type==="expenses") return json({success:true,records:ownExpenses});
+
+  return json({success:false,message:"Unknown finance record type."},400);
+}
