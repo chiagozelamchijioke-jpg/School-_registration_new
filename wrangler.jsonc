@@ -2,7 +2,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "school-registration-new",
-  "main": "app.js",
+  "main": "worker.js",
   "compatibility_date": "2026-12-18",
   "kv_namespaces": [
     {
