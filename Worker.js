@@ -330,3 +330,23 @@ async function financeRecords(request, env) {
 
   return json({success:false,message:"Unknown finance record type."},400);
 }
+
+if (path === "/api/finance/fee" && request.method === "POST") {
+  return await financeSave(request,env,"fee");
+}
+
+if (path === "/api/finance/payment" && request.method === "POST") {
+  return await financeSave(request,env,"payment");
+}
+
+if (path === "/api/finance/creditor" && request.method === "POST") {
+  return await financeSave(request,env,"creditor");
+}
+
+if (path === "/api/finance/expense" && request.method === "POST") {
+  return await financeSave(request,env,"expense");
+}
+
+if (path === "/api/finance/records" && request.method === "GET") {
+  return await financeRecords(request,env);
+}
