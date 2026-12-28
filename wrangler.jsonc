@@ -1,13 +1,13 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "school-registration-backend",
-  "main": "worker.js",
+  "name": "school-registration-new",
+  "main": "app.js",
   "compatibility_date": "2026-12-18",
-  "d1_databases": [
+  "kv_namespaces": [
     {
-      "binding": "DB",
-      "database_name": "school-registration-db",
-      "database_id": "PASTE_YOUR_DATABASE_ID_HERE"
+      "binding": "SCHOOL_DATA",
+      "id": "43a6515e4dbe4bd1affb99c88d0b310c"
     }
   ]
 }
