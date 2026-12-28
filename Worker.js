@@ -565,3 +565,62 @@ export default {
           request.method === "POST") {
         const user = await adminOnly(request, env);
         if (!user) return json({ success: false, message: "Administrato
+
+      // APPROVE / REJECT STUDENT
+      if (["/api/admin/decision", "/admin/decision"].includes(path) &&
+          request.method === "POST") {
+        const user = await adminOnly(request, env);
+        if (!user) {
+          return json({ success: false, message: "Administrator login required." }, 401);
+        }
+
+        const data = await readBody(request);
+        const reg = data.reg || data.registrationNumber;
+        const student = await get(env, "student", reg);
+
+        if (!student || student.schoolId !== user.schoolId) {
+          return json({ success: false, message: "Student not found." }, 404);
+        }
+
+        student.status = data.status || data.decision || "Approved";
+        await put(env, "student", student.registrationNumber, student);
+
+        return json({ success: true, message: "Student status updated." });
+      }
+
+      // DELETE STUDENT
+      if (["/api/admin/delete", "/admin/delete"].includes(path) &&
+          request.method === "POST") {
+        const user = await adminOnly(request, env);
+        if (!user) {
+          return json({ success: false, message: "Administrator login required." }, 401);
+        }
+
+        const data = await readBody(request);
+        const reg = data.reg || data.registrationNumber;
+        const student = await get(env, "student", reg);
+
+        if (!student || student.schoolId !== user.schoolId) {
+          return json({ success: false, message: "Student not found." }, 404);
+        }
+
+        await env.SCHOOL_DATA.delete(key("student", reg));
+
+        return json({ success: true, message: "Student deleted." });
+      }
+
+      return json({
+        success: false,
+        message: "API route not found: " + path
+      }, 404);
+
+    } catch (error) {
+      console.error("Backend error:", error);
+
+      return json({
+        success: false,
+        message: error.message || "Server error. Please try again."
+      }, 500);
+    }
+  }
+};
